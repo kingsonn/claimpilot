@@ -6,11 +6,13 @@ import re
 import socket
 import time
 import uuid
+from collections import Counter
 from datetime import timedelta
 
 from pymongo import ReturnDocument
 
-from . import ai, assemble, clauses, download, extract, fraud, pages as page_tools, rules
+from . import ai, assemble, clauses, download, extract, fallback, fraud, pages as page_tools, rules
+from . import papers
 from .soap_core import CoreFault, core
 from .store import audit, db, get_blob, new_id, now, put_blob
 
@@ -25,12 +27,12 @@ def hospital_key(name: str | None) -> str:
     return re.sub(r"[^a-z0-9]", "", (name or "").lower())
 
 
-async def enqueue(claim_id: str, policy_number: str, source: str, files: list[dict], network=None, actor="system") -> dict:
+async def enqueue(claim_id: str, policy_number: str, source: str, files: list[dict], network=None, actor="system", batch: str | None = None) -> dict:
     """files: [{name, blob}] for uploads or [{name, url}] for the test hook."""
     claim = {"_id": new_id(), "claim_id": claim_id, "policy_number": policy_number.strip().upper(), "source": source, "files": files,
              "network": network, "network_source": "claim" if network is not None else None, "status": "queued", "stage": "Waiting",
              "progress": {"done": 0, "total": 0}, "received_at": now(), "job": {"run_after": now(), "attempts": 0}, "corrections": {},
-             "version": 0, "superseded": False}
+             "version": 0, "superseded": False, "batch": batch}
     await db.claims.update_many({"claim_id": claim_id, "officer": None}, {"$set": {"superseded": True}})
     await db.claims.insert_one(claim)
     await audit(claim["_id"], claim_id, actor, "claim_received", {"files": [f["name"] for f in files], "source": source, "network": network})
@@ -101,7 +103,8 @@ async def _render(claim: dict) -> tuple[list[dict], list[str]]:
     """One page row per page image. Skipped on retry when it already happened."""
     if claim.get("rendered"):
         return await db.pages.find({"claim": claim["_id"]}).sort("index", 1).to_list(1000), claim.get("bad_files", [])
-    rows, bad = [], []
+    rows = await db.pages.find({"claim": claim["_id"], "file": {"$in": [f["name"] for f in claim["files"] if f.get("done")]}}).sort("index", 1).to_list(1000)
+    kept, bad = len(rows), list(claim.get("bad_files", [])) if any(f.get("done") for f in claim["files"]) else []
 
     async def load(f):
         data = await (get_blob(f["blob"]) if f.get("blob") else download.fetch(f["url"]))
@@ -109,7 +112,7 @@ async def _render(claim: dict) -> tuple[list[dict], list[str]]:
             return f, await asyncio.to_thread(page_tools.render, data)
         except page_tools.BadFile:
             return f, None
-    for f, rendered in await asyncio.gather(*[load(f) for f in claim["files"]]):
+    for f, rendered in await asyncio.gather(*[load(f) for f in claim["files"] if not f.get("done")]):
         if rendered is None:
             bad.append(f["name"])
             continue
@@ -118,9 +121,20 @@ async def _render(claim: dict) -> tuple[list[dict], list[str]]:
                          "blob": await put_blob(jpeg, f"{claim['claim_id']}-{len(rows)}.jpg"), "data": None})
     if not rows:
         raise page_tools.BadFile("None of the files could be opened as a PDF or image")
-    await asyncio.gather(*[db.pages.replace_one({"_id": r["_id"]}, r, upsert=True) for r in rows])
-    await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"rendered": True, "bad_files": bad, "progress": {"done": 0, "total": len(rows)}}})
+    await asyncio.gather(*[db.pages.replace_one({"_id": r["_id"]}, r, upsert=True) for r in rows[kept:]])
+    await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"rendered": True, "bad_files": bad, "progress": {"done": sum(bool(r["data"]) for r in rows), "total": len(rows)}}})
     return rows, bad
+
+
+def _give_up(claim: dict, exc: ai.AIError) -> bool:
+    """Short outages are waited out. After that, or when the AI refuses, plain code takes over so the claim still reaches an officer."""
+    attempts = claim["job"]["attempts"]
+    return not exc.retryable or exc.blocked or attempts >= MAX_ATTEMPTS or (attempts >= 3 and not exc.throttled)
+
+
+def policy_on_papers(rows: list[dict]) -> str:
+    found = Counter(re.sub(r"\W", "", p["data"]["policy_number"].upper()) for p in rows if p["data"]["policy_number"])
+    return found.most_common(1)[0][0] if found else ""
 
 
 async def _read(claim: dict, page: dict):
@@ -130,9 +144,18 @@ async def _read(claim: dict, page: dict):
 
     straight = await asyncio.to_thread(page_tools.straighten, jpeg)
     blob = page["blob"] if straight is jpeg else await put_blob(straight, f"{page['_id']}.jpg")
-    data, usage = await extract.read_page(straight)
+    data, usage, words = None, {"model": "backup reader", "tokens_in": 0, "tokens_out": 0, "cost_inr": 0, "ms": 0}, None
+    try:
+        data, usage = await extract.read_page(straight)
+    except ai.AIError as exc:
+        if not _give_up(claim, exc):
+            raise
+        words = await asyncio.to_thread(page_tools.read_words, straight)
+        data = fallback.read_page(words, "blocked" if exc.blocked else "unavailable")
+        await audit(claim["_id"], claim["claim_id"], "system", "backup_reader_used", {"page": page["index"] + 1, "why": str(exc)})
     t = time.monotonic()
-    words = await asyncio.to_thread(page_tools.read_words, straight) if page_tools.needs_positions(data) else []
+    if words is None:
+        words = await asyncio.to_thread(page_tools.read_words, straight) if page_tools.needs_positions(data) else []
     ocr_ms = int((time.monotonic() - t) * 1000)
     update = {"words": words, "data": data, "usage": usage, "ocr_ms": ocr_ms, "blob": blob}
     page.update(update)
@@ -161,7 +184,12 @@ async def _second_look(record: dict, rows: list[dict]) -> list[dict]:
         if bill["printed_total"] is None or abs(bill["printed_total"] - bill["line_sum"]) <= 1:
             continue
         for page in [p for p in rows if p["index"] in bill["pages"]]:
-            data, usage = await extract.read_page(await get_blob(page["blob"]), ai.reasoning_model())
+            if page["data"].get("source") == "backup":
+                continue
+            try:
+                data, usage = await extract.read_page(await get_blob(page["blob"]), ai.reasoning_model())
+            except ai.AIError:
+                continue
             used.append(usage)
             if abs((data["printed_total"] or 0) - sum(x["amount"] for x in data["line_items"])) <= 1:
                 page["data"] = data
@@ -185,13 +213,16 @@ async def process(claim: dict):
     rows, _ = await _render(claim)
     lap("open_files")
     await _stage(cid, "Reading pages")
-    policy_task = asyncio.create_task(get_policy(claim["policy_number"]))
+    policy_task = asyncio.create_task(get_policy(claim["policy_number"])) if claim["policy_number"] else None
     reads = await asyncio.gather(*[_read(claim, p) for p in rows], return_exceptions=True)
     lap("read_pages")
-    policy = (await asyncio.gather(policy_task, return_exceptions=True))[0]
+    policy = (await asyncio.gather(policy_task, return_exceptions=True))[0] if policy_task else None
     for outcome in [*reads, policy]:
         if isinstance(outcome, BaseException):
             raise outcome
+    if policy_task is None and (number := policy_on_papers(rows)):
+        await db.claims.update_one({"_id": cid}, {"$set": {"policy_number": number, "policy_from": "papers"}})
+        claim["policy_number"], policy = number, await get_policy(number)
     lap("core_policy")
     record = assemble.assemble(_views(rows))
     extra = await _second_look(record, rows)
@@ -201,7 +232,13 @@ async def process(claim: dict):
     await _stage(cid, "Applying policy")
     interpretation, usage = None, None
     if policy:
-        interpretation, usage = await clauses.interpret(policy["plan"], assemble.facts(record, None))
+        facts = assemble.facts(record, None)
+        try:
+            interpretation, usage = await clauses.interpret(policy["plan"], facts)
+        except ai.AIError as exc:
+            if not _give_up(claim, exc):
+                raise
+            interpretation = clauses.by_rules_only(facts, "blocked" if exc.blocked else "unavailable")
     lap("clause_reading")
     usages = [p["usage"] for p in rows if p.get("usage")] + extra + ([usage] if usage else [])
     await db.claims.update_one({"_id": cid}, {"$set": {
@@ -246,6 +283,22 @@ def _apply_corrections(record: dict, corrections: dict):
         record["fields"]["total_billed"].update(value=round(sum(b["line_sum"] for b in record["bills"]), 2), corrected=True)
 
 
+def _ask_officer(result: dict, record: dict, rows: list[dict], claim: dict):
+    """Anything the AI could not do, or where two readings disagree, stops an automatic suggestion."""
+    asks = []
+    for why, text in (("unavailable", "the AI was not available"), ("blocked", "the AI refused to read it")):
+        if backup := [str(p["index"] + 1) for p in rows if p["data"].get("backup_reason") == why]:
+            asks.append(f"Page {', '.join(backup)} was read by the backup reader because {text}. Check the values on the page")
+    unsure = [x["description"] for x in record["lines"] if not x["verified"] and x["second_reading"] is not None]
+    if unsure:
+        asks.append(f"Two readings disagree on: {', '.join(unsure[:4])}. Correct or confirm the amount")
+    if (claim.get("interpretation") or {}).get("manual"):
+        asks.append("The AI did not check the policy wording. Check the diagnosis against clause 3.2 and the items against clause 5.1")
+    if asks:
+        result["queries"] += asks
+        result["decision"] = "query"
+
+
 async def recompute(cid: str) -> dict:
     """Rules and fraud from stored readings. No AI call, so it is instant and repeatable."""
     claim = await db.claims.find_one({"_id": cid})
@@ -260,6 +313,8 @@ async def recompute(cid: str) -> dict:
         network, source = known["network"], "hospital" if known["network"] is not None else None
     policy = claim.get("policy")
     signals, advice = fraud.detect(record, rows, policy, await _matches(claim, record))
+    if claim.get("policy_from") == "papers":
+        advice.append(f"The policy number {claim['policy_number']} was read from the papers. Nobody typed it in.")
     if claim.get("bad_files"):
         advice.append(f"Could not open: {', '.join(claim['bad_files'])}")
     cleared = [s for s in signals if s["flag"] in claim.get("cleared_flags", [])]
@@ -269,7 +324,8 @@ async def recompute(cid: str) -> dict:
     else:
         result = {"rules_version": None, "claim_type": "inpatient", "decision": "query", "payable_amount": 0, "lines": [], "steps": [], "clauses": [],
                   "billed_from_lines": record["fields"]["total_billed"]["value"] or 0, "copay": None, "age_at_admission": None, "notes": [],
-                  "reasons": [], "queries": [f"Policy {claim['policy_number']} was not found in the core system"]}
+                  "reasons": [], "queries": [f"Policy {claim['policy_number']} was not found in the core system" if claim["policy_number"] else "No policy number was found on the papers"]}
+    _ask_officer(result, record, rows, claim)
     if signals:
         result["decision"] = "query"
         result["clauses"] = sorted({*result["clauses"], "7.4"})
@@ -280,7 +336,7 @@ async def recompute(cid: str) -> dict:
     record["pages"] = None
     out = {"result": result, "signals": signals, "cleared_signals": cleared, "advice": advice, "effective_network": network, "network_from": source,
            "record": {k: record[k] for k in ("fields", "bills", "repeated_pages", "is_accident")}, "lines_raw": record["lines"],
-           "discharge_text": record["discharge_text"]}
+           "discharge_text": record["discharge_text"], "missing_papers": papers.missing({"result": result, "signals": signals, "bad_files": claim.get("bad_files")}, rows)}
     await db.claims.update_one({"_id": cid}, {"$set": out})
     return out
 

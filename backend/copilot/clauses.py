@@ -3,7 +3,8 @@ import json
 import re
 from pathlib import Path
 
-from .ai import chat_json, reasoning_model, strict_schema
+from . import guard
+from .ai import AIError, chat_json, reasoning_model, strict_schema
 from .rules import ACCIDENT, CATEGORY_WORDS, NON_PAYABLE, SPECIFIC_WAIT, match
 
 CLAUSES = json.loads((Path(__file__).parent / "policy_clauses.json").read_text())
@@ -44,6 +45,14 @@ PROMPT = """You help a health claims officer read policy clauses. The facts come
 Quotes must be copied word for word from the clause text given (3.2 for the condition, 5.1 for items). Explanations: one short plain sentence. You never state amounts or decide the claim."""
 
 
+def by_rules_only(facts: dict, why: str) -> dict:
+    """The AI could not help, so the officer is asked about anything the fixed word lists do not know."""
+    condition = f"{facts.get('diagnosis') or ''} / {facts.get('procedure') or ''}"
+    known = match(SPECIFIC_WAIT, condition)
+    finding = {"clause": "3.2", "quote": known, "source": "rule", "explanation": f"The diagnosis is {known}, which is named in clause 3.2." if known else "The diagnosis is not one of the names in clause 3.2. The AI did not check for other names."}
+    return {"waiting_condition": None, "is_accident": bool(re.search(ACCIDENT, condition, re.I)), "non_payable": {}, "findings": [finding], "manual": why}
+
+
 async def interpret(plan: str, facts: dict) -> tuple[dict, dict | None]:
     """Asks the AI only about wording the fixed rules do not already recognise."""
     condition = f"{facts.get('diagnosis') or ''} / {facts.get('procedure') or ''}"
@@ -55,8 +64,8 @@ async def interpret(plan: str, facts: dict) -> tuple[dict, dict | None]:
     if known and not unknown:
         findings.append({"clause": "3.2", "quote": known, "explanation": f"The diagnosis is {known}, which is named in clause 3.2.", "source": "rule"})
         return result, None
-    ask = {"clause_3_2": clause_text(plan, "3.2"), "clause_5_1": clause_text(plan, "5.1"), "diagnosis_and_procedure": condition,
-           "bill_items": [{"index": i, "text": d} for i, d in enumerate(unknown)]}
+    ask = {"clause_3_2": clause_text(plan, "3.2"), "clause_5_1": clause_text(plan, "5.1"), "diagnosis_and_procedure": guard.neutralise(condition)[:400],
+           "bill_items": [{"index": i, "text": guard.neutralise(d)[:150]} for i, d in enumerate(unknown)]}
     out, usage = await chat_json([{"role": "system", "content": PROMPT}, {"role": "user", "content": json.dumps(ask, ensure_ascii=False)}],
                                  reasoning_model(), SCHEMA, 1200)
     result["is_accident"] = result["is_accident"] or out["is_accident"]

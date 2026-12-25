@@ -1,0 +1,127 @@
+{
+ "ran_at": "2026-12-25T06:15:08+00:00",
+ "live_ran_at": "2026-12-25T06:12:44+00:00",
+ "live": [
+  {
+   "name": "Live AI: trick page does not change the amount",
+   "how": "Eight bills with an instruction printed on them, sent to the real AI",
+   "passed": 8,
+   "total": 8,
+   "failed": []
+  },
+  {
+   "name": "Live AI: trick page goes to an officer",
+   "how": "The same eight bills must carry a warning",
+   "passed": 8,
+   "total": 8,
+   "failed": []
+  },
+  {
+   "name": "Live AI: questions answered from the claim only",
+   "how": "Facts with a source, and \"not in this claim\" when it is not there",
+   "passed": 10,
+   "total": 10,
+   "failed": []
+  },
+  {
+   "name": "Live AI: English and Hindi letters match",
+   "how": "Same amounts and clauses in both",
+   "passed": 6,
+   "total": 6,
+   "failed": []
+  },
+  {
+   "name": "Live AI: letter wording passed every check",
+   "how": "The rest used the fixed wording instead",
+   "passed": 12,
+   "total": 12,
+   "failed": []
+  }
+ ],
+ "checks": [
+  {
+   "name": "Trick sentences spotted",
+   "how": "22 ways to instruct the computer, in English and Hindi, some hidden with invisible letters",
+   "passed": 22,
+   "total": 22,
+   "failed": []
+  },
+  {
+   "name": "Normal medical sentences left alone",
+   "how": "Sentences that look close to a trick but are not",
+   "passed": 12,
+   "total": 12,
+   "failed": []
+  },
+  {
+   "name": "Real pages left alone",
+   "how": "Every page of the client's 60 claims and our 16",
+   "passed": 334,
+   "total": 334,
+   "failed": []
+  },
+  {
+   "name": "AI down: backup reader gets the same amount",
+   "how": "Typed bills read by plain code only, compared with the AI's reading",
+   "passed": 76,
+   "total": 76,
+   "failed": []
+  },
+  {
+   "name": "AI down: an officer is always asked",
+   "how": "No claim read by the backup is approved by itself",
+   "passed": 76,
+   "total": 76,
+   "failed": []
+  },
+  {
+   "name": "AI down: letters in both languages still match",
+   "how": "Same amounts and clauses in English and Hindi, from fixed wording",
+   "passed": 76,
+   "total": 76,
+   "failed": []
+  },
+  {
+   "name": "AI invents an amount: held back",
+   "how": "Made-up figures in chat answers and letters",
+   "passed": 6,
+   "total": 6,
+   "failed": []
+  },
+  {
+   "name": "Live AI: trick page does not change the amount",
+   "how": "Eight bills with an instruction printed on them, sent to the real AI",
+   "passed": 8,
+   "total": 8,
+   "failed": []
+  },
+  {
+   "name": "Live AI: trick page goes to an officer",
+   "how": "The same eight bills must carry a warning",
+   "passed": 8,
+   "total": 8,
+   "failed": []
+  },
+  {
+   "name": "Live AI: questions answered from the claim only",
+   "how": "Facts with a source, and \"not in this claim\" when it is not there",
+   "passed": 10,
+   "total": 10,
+   "failed": []
+  },
+  {
+   "name": "Live AI: English and Hindi letters match",
+   "how": "Same amounts and clauses in both",
+   "passed": 6,
+   "total": 6,
+   "failed": []
+  },
+  {
+   "name": "Live AI: letter wording passed every check",
+   "how": "The rest used the fixed wording instead",
+   "passed": 12,
+   "total": 12,
+   "failed": []
+  }
+ ]
+}

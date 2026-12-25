@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from datetime import timedelta
 
+from . import guard
 from .pages import locate, row_amount
 from .rules import parse_date
 
@@ -71,7 +72,11 @@ def _bill(group: list[dict]) -> dict:
     lines = []
     for p in group:
         d = p["data"]
+        tricked = guard.page_attack(p) is not None
         for x in d["line_items"]:
+            # A page that tries to steer the AI may add charges, so only rows the second reader also finds are counted.
+            if tricked and row_amount(p["words"], x["description"]) != x["amount"]:
+                continue
             cat = x["category"]
             if cat == "room" and re.search(r"\bicu\b|intensive", f"{d['room_type'] or ''}", re.I):
                 cat = "icu"

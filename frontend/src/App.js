@@ -11,6 +11,8 @@ import Performance from "@/pages/Performance";
 import Evals from "@/pages/Evals";
 import AuditLog from "@/pages/AuditLog";
 import Team from "@/pages/Team";
+import Batch from "@/pages/Batch";
+import Scorecard from "@/pages/Scorecard";
 
 const AuthPage = ({ children }) => <main className="flex min-h-screen items-center justify-center p-4">{children}</main>;
 const Root = () => (<><Show when="signed-in"><Shell /></Show><Show when="signed-out"><Signed /></Show></>);
@@ -26,6 +28,8 @@ export default function App() {
           <Route element={<Root />}>
             <Route index element={<Queue />} />
             <Route path="claims/:id" element={<Claim />} />
+            <Route path="batch" element={<Batch />} />
+            <Route path="scorecard" element={<Scorecard />} />
             <Route path="fraud" element={<FraudMap />} />
             <Route path="simulator" element={<Simulator />} />
             <Route path="performance" element={<Performance />} />

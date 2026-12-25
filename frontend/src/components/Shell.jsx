@@ -5,7 +5,7 @@ import { get } from "@/lib/api";
 import { Failed, Loading } from "@/components/bits";
 import { Toaster } from "@/components/ui/sonner";
 
-const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/evals", "Test results"]];
+const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/scorecard", "Scorecard"], ["/evals", "Test results"]];
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => get("/me") });
 

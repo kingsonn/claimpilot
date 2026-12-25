@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Clause } from "@/components/claim/Evidence";
 import { useAct } from "@/components/claim/DecisionBar";
 import { api, errorText, get, inr, when, words } from "@/lib/api";
@@ -48,25 +47,11 @@ export const Chat = ({ claim, show }) => {
           <div className="flex flex-wrap gap-2">{["Why is this amount payable?", "What treatment did the patient get?", "इस दावे में क्या कमी है?"].map((q, i) => <Button key={q} variant="outline" size="sm" onClick={() => ask(q)} data-testid={`chat-suggestion-${i}`}>{q}</Button>)}</div></div>}
         {list.data?.map((m) => <div key={m.id} className={m.role === "user" ? "ml-auto w-fit max-w-[85%] rounded-md bg-primary px-3 py-2 text-sm text-white" : "max-w-[92%] text-sm"} data-testid={`chat-${m.role}`}>{m.text}
           {m.citations?.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{m.citations.map((c, i) => <Cite key={i} c={c} show={show} texts={claim.clause_texts} />)}</div>}
+          {m.fallback && <p className="mt-1 text-xs text-muted-foreground" data-testid="chat-fallback">Answered by fixed rules, not by AI.</p>}
           {m.unverified && <p className="mt-1 text-xs text-destructive">No source could be confirmed. Check the pages yourself.</p>}</div>)}
         {pending && <><div className="ml-auto w-fit rounded-md bg-primary px-3 py-2 text-sm text-white">{pending}</div><p className="text-sm text-muted-foreground">Reading the claim…</p></>}
       </div>
       <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (text.trim().length > 1) ask(text.trim()); }}><Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask about this claim, in English or Hindi" disabled={!!pending} data-testid="chat-input" /><Button size="icon" aria-label="Send" disabled={!!pending} data-testid="chat-send"><Send /></Button></form>
-    </div>
-  );
-};
-
-export const Letter = ({ claim }) => {
-  const [letter, setLetter] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const draft = async (language) => { setBusy(true); try { setLetter((await api.post(`/claims/${claim.id}/letter`, null, { params: { language } })).data); } catch (e) { toast.error(errorText(e)); } finally { setBusy(false); } };
-  const copy = () => navigator.clipboard.writeText(`${letter.subject}\n\n${letter.body}`).then(() => toast.success("Copied"), () => toast.error("Select the text and copy it"));
-  return (
-    <div className="p-5" data-testid="letter-panel">
-      <p className="mb-3 text-sm text-muted-foreground">A draft for the claimant. Nothing is sent from here.</p>
-      <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => draft("en")} data-testid="letter-en">Write in English</Button><Button disabled={busy} variant="outline" onClick={() => draft("hi")} data-testid="letter-hi">हिन्दी में लिखें</Button>{letter && <Button variant="ghost" onClick={copy} data-testid="letter-copy">Copy</Button>}</div>
-      {busy && <p className="mt-4 text-sm text-muted-foreground">Writing…</p>}
-      {letter && !busy && <div className="mt-4">{letter.draft && <p className="mb-2 text-sm text-destructive">This claim is not decided yet, so the letter follows the suggestion.</p>}{letter.note && <p className="mb-2 text-sm">{letter.note}</p>}<h3 className="mb-2 font-bold">{letter.subject}</h3><Textarea rows={20} value={letter.body} onChange={(e) => setLetter({ ...letter, body: e.target.value })} className="leading-relaxed" data-testid="letter-body" /></div>}
     </div>
   );
 };

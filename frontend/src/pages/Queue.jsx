@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { FolderOpen } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -13,7 +14,7 @@ const SIZE = 50;
 
 const State = ({ c }) => {
   if (c.status === "decided") return <><Decision value={c.officer.decision} />{c.officer.action === "override" && <Tag className="ml-1 bg-violet-100 text-violet-900">Changed by officer</Tag>}<div className="mt-1 text-xs text-muted-foreground">{SYNC[c.core?.state]}</div></>;
-  if (c.status === "ready") return <Decision value={c.result.decision} />;
+  if (c.status === "ready") return <><Decision value={c.result.decision} />{c.papers_request && !c.papers_request.received_at && <div className="mt-1 text-xs text-muted-foreground" data-testid={`waiting-papers-${c.claim_id}`}>Waiting for papers</div>}</>;
   if (c.status === "failed") return <Tag className="bg-rose-100 text-rose-900">Could not read</Tag>;
   return <div className="w-32"><div className="mb-1 text-xs">{c.stage}{c.progress.total > 0 && ` ${c.progress.done}/${c.progress.total}`}</div><Progress className="h-1.5" value={c.progress.total ? (100 * c.progress.done) / c.progress.total : 5} /></div>;
 };
@@ -41,7 +42,7 @@ export default function Queue() {
   const list = useQuery({ queryKey: ["claims", view, q, type, page], queryFn: () => get("/claims", { view, q, claim_type: type, skip: page * SIZE, limit: SIZE }), refetchInterval: 4000, staleTime: 0, placeholderData: keepPreviousData });
   return (
     <>
-      <PageHead title="Claims queue" sub="Oldest first. Open a claim to see each amount next to the page it came from."><UploadDialog /></PageHead>
+      <PageHead title="Claims queue" sub="Oldest first. Open a claim to see each amount next to the page it came from."><Button asChild variant="outline"><Link to="/batch" data-testid="batch-link"><FolderOpen /> Batch upload</Link></Button><UploadDialog /></PageHead>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap rounded-md border bg-card p-1" role="tablist">
           {VIEWS.map(([k, label]) => <button key={k} role="tab" aria-selected={view === k} onClick={() => change(setView)(k)} data-testid={`queue-view-${k}`} className={`rounded px-3 py-1.5 text-sm transition-colors ${view === k ? "bg-primary text-white" : "hover:bg-accent"}`}>{label}</button>)}

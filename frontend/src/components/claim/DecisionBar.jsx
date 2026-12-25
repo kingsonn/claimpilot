@@ -62,12 +62,21 @@ const NetworkQuestion = ({ claim, act, busy }) => {
   );
 };
 
-export const DecisionBar = ({ claim, reload }) => {
+const PolicyQuestion = ({ claim, act, busy }) => {
+  const [value, setValue] = useState(claim.policy_number || "");
+  return <form className="mt-4 flex flex-wrap items-center gap-2 text-sm" onSubmit={(e) => { e.preventDefault(); act(() => api.patch(`/claims/${claim.id}/policy`, { policy_number: value }), "Looking up the policy"); }} data-testid="policy-question"><label htmlFor="pn">Policy number</label><Input id="pn" value={value} onChange={(e) => setValue(e.target.value)} required minLength={3} className="h-9 w-44" data-testid="policy-input" /><Button size="sm" variant="outline" disabled={busy} data-testid="policy-save">Look it up</Button></form>;
+};
+
+export const DecisionBar = ({ claim, reload, openPapers }) => {
   const [open, setOpen] = useState(false);
   const [busy, act] = useAct(reload);
   const { result: r, officer: o } = claim;
   const shown = o || r;
   const reasons = [...r.queries, ...r.reasons];
+  const missing = claim.missing_papers?.length || 0;
+  const waiting = claim.papers_request && !claim.papers_request.received_at;
+  const backup = !o && (claim.interpretation?.manual || claim.pages.some((p) => p.data?.source === "backup"));
+  const askPapers = async () => { if (await act(() => api.post(`/claims/${claim.id}/papers-request`, {}), "Request ready in English and Hindi")) openPapers(); };
   return (
     <div className="border-b p-5" data-testid="decision-bar">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
@@ -76,12 +85,15 @@ export const DecisionBar = ({ claim, reload }) => {
         <div className="pb-1"><Decision value={shown.decision} data-testid="decision-tag" /></div>
         <div className="flex flex-wrap gap-2 sm:ml-auto">
           {!o && <Button disabled={busy} onClick={() => act(() => api.post(`/claims/${claim.id}/decision`, { action: "approve", version: claim.version }), "Decision saved and sent to the core system")} data-testid="accept-decision">{r.decision === "query" ? "Send back for papers" : "Accept suggestion"}</Button>}
+          {!o && missing > 0 && <Button variant="outline" disabled={busy} onClick={waiting ? openPapers : askPapers} data-testid="ask-papers">{waiting ? "See papers request" : `Ask for ${missing} missing ${missing === 1 ? "paper" : "papers"}`}</Button>}
           <Button variant="outline" onClick={() => setOpen(true)} data-testid="open-override">Change decision</Button>
         </div>
       </div>
       {o ? <p className="mt-3 text-sm" data-testid="officer-decision">{o.action === "override" ? `Changed from ${inr(o.engine_amount)}` : "Accepted"} by {o.name}, {when(o.at)}.{o.reason && ` “${o.reason}”`} <Tag className="ml-1" data-testid="core-state">{SYNC[claim.core?.state]}{claim.core?.reference && ` ${claim.core.reference}`}</Tag>
         {["failed", "mismatch", "retrying"].includes(claim.core?.state) && <Button size="sm" variant="link" onClick={() => act(() => api.post(`/claims/${claim.id}/core-retry`), "Checking with the core system")} data-testid="core-retry">Try again</Button>}</p> : null}
       <ul className="mt-3 list-disc space-y-0.5 pl-4 text-sm" data-testid="decision-reasons">{reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+      {backup && <p className="mt-3 text-sm" data-testid="backup-notice">The AI did not read all of this claim. <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => api.post(`/claims/${claim.id}/reprocess`), "Reading again")} data-testid="read-again">Read again with AI</Button></p>}
+      {!claim.policy && !o && <PolicyQuestion claim={claim} act={act} busy={busy} />}
       <div className="mt-4"><NetworkQuestion claim={claim} act={act} busy={busy} /></div>
       {open && <Override claim={claim} open={open} setOpen={setOpen} act={act} busy={busy} />}
     </div>

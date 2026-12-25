@@ -3,6 +3,7 @@ import re
 
 from rapidfuzz import fuzz
 
+from . import guard
 from .rules import age_on, inr, parse_date
 
 LABELS = {"duplicate_bill": "Bill already used in another claim", "impossible_dates": "Dates that cannot be true",
@@ -27,8 +28,17 @@ def _signal(flag, detail, pages=(), **extra):
 
 def detect(record: dict, pages: list[dict], policy: dict | None, matches: list[dict]) -> tuple[list[dict], list[dict]]:
     """matches: earlier bills from other claims with the same number or same fingerprint. Returns (blocking, advisory)."""
-    return ([*_dates(pages, record), *_totals(record), *_identity(pages, policy, record), *_duplicates(record, matches)],
+    return ([*_computer_text(pages), *_dates(pages, record), *_totals(record), *_identity(pages, policy, record), *_duplicates(record, matches)],
             _advice(record, pages, policy))
+
+
+def _computer_text(pages):
+    """Kept apart from the client's four fraud flags: the page tries to steer the AI, so a person must read it."""
+    hits = [(p, text) for p in pages if (text := guard.page_attack(p))]
+    if not hits:
+        return []
+    detail = "; ".join(f"Page {p['index'] + 1}: “{text}”" for p, text in hits)
+    return [{"flag": "computer_text", "title": "A page has text that tries to instruct the computer", "detail": f"{detail}. It was ignored. Read the page yourself before you decide.", "page_ids": [p["id"] for p, _ in hits]}]
 
 
 def _dates(pages, record):
@@ -89,7 +99,7 @@ def _advice(record, pages, policy):
     out = []
     if record["repeated_pages"]:
         out.append(f"A bill page is repeated in this claim (page {', '.join(str(i + 1) for i in record['repeated_pages'])}). It was counted once.")
-    unread = [x["description"] for x in record["lines"] if not x["verified"]]
+    unread = [x["description"] for x in record["lines"] if not x["verified"] and x["second_reading"] is None]
     if unread:
         out.append(f"Second reader could not confirm: {', '.join(unread[:4])}. Check these amounts on the page.")
     for p in pages:

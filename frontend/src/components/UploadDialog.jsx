@@ -32,7 +32,7 @@ export const UploadDialog = () => {
         <form onSubmit={submit} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div><Label htmlFor="cid">Claim number</Label><Input id="cid" name="claim_id" required maxLength={60} data-testid="upload-claim-id" /></div>
-            <div><Label htmlFor="pol">Policy number</Label><Input id="pol" name="policy_number" required minLength={3} placeholder="STH2400074" data-testid="upload-policy-number" /></div>
+            <div><Label htmlFor="pol">Policy number</Label><Input id="pol" name="policy_number" placeholder="Read from the papers if empty" data-testid="upload-policy-number" /></div>
           </div>
           <div><Label htmlFor="net">Is the hospital in Starr's network?</Label><select id="net" name="network" className="mt-1 h-10 w-full rounded-md border bg-card px-3 text-sm" data-testid="upload-network"><option value="unknown">Look it up from the hospital</option><option value="yes">Yes</option><option value="no">No</option></select></div>
           <label onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); setFiles([...files, ...e.dataTransfer.files]); }} className="block cursor-pointer rounded-md border-2 border-dashed border-input p-6 text-center text-sm transition-colors hover:border-primary hover:bg-accent/50">

@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 import time
 
 import httpx
@@ -13,9 +14,31 @@ _client: httpx.AsyncClient | None = None
 
 
 class AIError(Exception):
-    def __init__(self, message: str, retryable: bool = True):
+    """blocked: Azure's safety filter refused the content. throttled: over quota, so waiting helps."""
+
+    def __init__(self, message: str, retryable: bool = True, blocked: bool = False, throttled: bool = False):
         super().__init__(message)
-        self.retryable = retryable
+        self.retryable, self.blocked, self.throttled = retryable, blocked, throttled
+
+
+class Breaker:
+    """After three outages in a row, stop calling Azure for 30 seconds so nobody waits on a dead service."""
+    fails, open_until = 0, 0.0
+
+    def check(self):
+        if time.monotonic() < self.open_until:
+            raise AIError("Azure is not answering; calls are paused for a moment")
+
+    def failed(self):
+        self.fails += 1
+        if self.fails >= 3:
+            self.open_until = time.monotonic() + 30
+
+    def worked(self):
+        self.fails, self.open_until = 0, 0.0
+
+
+breaker = Breaker()
 
 
 def client() -> httpx.AsyncClient:
@@ -38,8 +61,11 @@ def strict_schema(name: str, properties: dict) -> dict:
     return {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}
 
 
-async def chat(messages: list, model: str, response_format: dict | None = None, max_tokens: int = 4000, attempts: int = 5):
+async def chat(messages: list, model: str, response_format: dict | None = None, max_tokens: int = 4000, attempts: int = 5, timeout: float = 90):
     """Returns (content, usage). Retries 429/5xx/timeouts with backoff, honouring Retry-After."""
+    if not os.environ.get("AZURE_API_KEY"):
+        raise AIError("No AI key is set", retryable=False)
+    breaker.check()
     url = os.environ["AZURE_OPENAI_ENDPOINT"].rstrip("/") + "/openai/v1/chat/completions"
     body = {"model": model, "messages": messages, "temperature": 0, "max_completion_tokens": max_tokens}
     if response_format:
@@ -48,15 +74,16 @@ async def chat(messages: list, model: str, response_format: dict | None = None, 
     for attempt in range(attempts):
         delay = min(2**attempt, 20)
         try:
-            r = await client().post(url, json=body, headers={"api-key": os.environ["AZURE_API_KEY"]})
+            r = await client().post(url, json=body, headers={"api-key": os.environ["AZURE_API_KEY"]}, timeout=httpx.Timeout(timeout, connect=10))
         except httpx.HTTPError as exc:
             last = type(exc).__name__
         else:
             if r.status_code == 200:
+                breaker.worked()
                 data = r.json()
                 choice, u = data["choices"][0], data.get("usage", {})
                 if choice.get("finish_reason") in ("length", "content_filter") or not choice["message"].get("content"):
-                    raise AIError(f"incomplete model answer: {choice.get('finish_reason')}")
+                    raise AIError(f"incomplete model answer: {choice.get('finish_reason')}", blocked=choice.get("finish_reason") == "content_filter")
                 tin, tout = u.get("prompt_tokens", 0), u.get("completion_tokens", 0)
                 pin, pout = PRICES.get(model, (0, 0))
                 usage = {"model": model, "tokens_in": tin, "tokens_out": tout,
@@ -64,6 +91,8 @@ async def chat(messages: list, model: str, response_format: dict | None = None, 
                          "ms": int((time.monotonic() - started) * 1000)}
                 return choice["message"]["content"], usage
             last = f"HTTP {r.status_code}"
+            if r.status_code == 400 and re.search(r"content_filter|ResponsibleAI|jailbreak", r.text):
+                raise AIError("Azure's safety filter refused this content", retryable=False, blocked=True)
             if r.status_code not in (408, 409, 429) and r.status_code < 500:
                 raise AIError(f"Azure rejected the request ({last})", retryable=False)
             try:
@@ -72,9 +101,14 @@ async def chat(messages: list, model: str, response_format: dict | None = None, 
                 pass
         if attempt < attempts - 1:
             await asyncio.sleep(min(delay, 30))
-    raise AIError(f"Azure unavailable after {attempts} attempts ({last})")
+    if last != "HTTP 429":
+        breaker.failed()
+    raise AIError(f"Azure unavailable after {attempts} attempts ({last})", throttled=last == "HTTP 429")
 
 
-async def chat_json(messages: list, model: str, schema: dict, max_tokens: int = 4000):
-    content, usage = await chat(messages, model, schema, max_tokens)
-    return json.loads(content), usage
+async def chat_json(messages: list, model: str, schema: dict, max_tokens: int = 4000, **limits):
+    content, usage = await chat(messages, model, schema, max_tokens, **limits)
+    try:
+        return json.loads(content), usage
+    except ValueError as exc:
+        raise AIError("the model answer was not valid") from exc

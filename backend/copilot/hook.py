@@ -5,6 +5,7 @@ from urllib.parse import unquote, urlparse
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from .fraud import LABELS as CLIENT_FLAGS
 from .pipeline import enqueue
 from .store import db
 
@@ -42,7 +43,7 @@ def hook_result(claim: dict) -> dict:
     fields = {k: f[k]["value"] for k in ("patient_name", "admission_date", "diagnosis", "total_billed")}
     fields["discharge_date"] = f["discharge_date"].get("inferred") or f["discharge_date"]["value"]
     return {"decision": r["decision"], "payable_amount": r["payable_amount"], "claim_type": r["claim_type"], "fields": fields,
-            "fraud_flags": [s["flag"] for s in claim["signals"]]}
+            "fraud_flags": [s["flag"] for s in claim["signals"] if s["flag"] in CLIENT_FLAGS]}
 
 
 @router.get("/claims/{run_id}")

@@ -1,5 +1,6 @@
 """Officer workbench API. Every route needs a signed-in officer."""
 import json
+import asyncio
 import re
 import statistics
 from collections import Counter
@@ -10,9 +11,8 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from . import assemble, assist, clauses, pipeline, rules
+from . import assemble, assist, clauses, papers, pipeline, rules, scorecard
 from .access import current_member, require_admin
-from .ai import AIError
 from .soap_core import core
 from .store import audit, chain_ok, db, get_blob, new_id, now, put_blob
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api", dependencies=[Depends(current_member)])
 LIST_FIELDS = {"claim_id": 1, "policy_number": 1, "source": 1, "status": 1, "stage": 1, "progress": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "error": 1,
                "result.decision": 1, "result.payable_amount": 1, "result.claim_type": 1, "result.billed_from_lines": 1, "result.queries": 1, "signals.flag": 1,
                "signals.title": 1, "officer": 1, "core": 1, "record.fields.patient_name.value": 1, "record.fields.hospital.value": 1,
-               "record.fields.admission_date.value": 1, "record.fields.diagnosis.value": 1, "policy.plan": 1}
+               "record.fields.admission_date.value": 1, "record.fields.diagnosis.value": 1, "policy.plan": 1, "batch": 1, "files.name": 1, "papers_request.at": 1, "papers_request.received_at": 1}
 MAX_FILE = 25 * 1024 * 1024
 
 
@@ -42,13 +42,40 @@ async def load_open(cid: str) -> dict:
     return claim
 
 
+async def slow_down(member: dict, action: str, per_minute: int = 20):
+    """AI calls cost money, so one account cannot run them in a loop."""
+    since = (now() - timedelta(seconds=60)).isoformat()
+    if await db.audit.count_documents({"actor": member["email"], "action": action, "at": {"$gte": since}}) >= per_minute:
+        raise HTTPException(429, "That is a lot of requests. Wait a minute and try again.")
+
+
+async def store_files(files: list[UploadFile], taken: set[str] = frozenset()) -> list[dict]:
+    if len(files) > 60:
+        raise HTTPException(413, "At most 60 files per claim")
+    checked, names = [], set(taken)
+    for f in files:
+        data = await f.read(MAX_FILE + 1)
+        if len(data) > MAX_FILE:
+            raise HTTPException(413, f"{f.filename} is larger than 25 MB")
+        if not (data[:1024].lstrip().startswith(b"%PDF") or data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] in (b"RIFF", b"II*\0", b"MM\0*")):
+            raise HTTPException(415, f"{f.filename} is not a PDF, JPG, PNG, WebP or TIFF")
+        name, i = f.filename or "file", 2
+        while name in names:
+            name, i = f"({i}) {f.filename or 'file'}", i + 1
+        names.add(name)
+        checked.append((name, data))
+    return [{"name": name, "blob": await put_blob(data, name)} for name, data in checked]
+
+
 @router.get("/claims")
-async def list_claims(view: Literal["review", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
+async def list_claims(view: Literal["review", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", batch: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
     query = {"superseded": {"$ne": True}}
     query |= {"review": {"status": "ready"}, "flagged": {"status": "ready", "result.decision": "query"}, "working": {"status": {"$in": ["queued", "processing", "failed"]}},
               "decided": {"status": "decided"}, "all": {}}[view]
     if claim_type in ("inpatient", "daycare"):
         query["result.claim_type"] = claim_type
+    if batch:
+        query["batch"] = batch
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
         query["$or"] = [{k: rx} for k in ("claim_id", "policy_number", "record.fields.patient_name.value", "record.fields.hospital.value")]
@@ -57,22 +84,77 @@ async def list_claims(view: Literal["review", "flagged", "working", "decided", "
 
 
 @router.post("/claims", status_code=202)
-async def upload(claim_id: str = Form(min_length=1, max_length=60), policy_number: str = Form(min_length=3, max_length=40),
+async def upload(claim_id: str = Form(min_length=1, max_length=60), policy_number: str = Form("", max_length=40), batch: str = Form("", pattern=r"^[A-Za-z0-9-]{0,64}$"),
                  network: Literal["yes", "no", "unknown"] = Form("unknown"), files: list[UploadFile] = File(), member: dict = Depends(current_member)):
-    if len(files) > 60:
-        raise HTTPException(413, "At most 60 files per claim")
     if await db.claims.count_documents({"claim_id": claim_id.strip(), "officer": {"$ne": None}}):
         raise HTTPException(409, "This claim number is already decided")
-    saved = []
-    for f in files:
-        data = await f.read(MAX_FILE + 1)
-        if len(data) > MAX_FILE:
-            raise HTTPException(413, f"{f.filename} is larger than 25 MB")
-        if not (data[:1024].lstrip().startswith(b"%PDF") or data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] in (b"RIFF", b"II*\0", b"MM\0*")):
-            raise HTTPException(415, f"{f.filename} is not a PDF, JPG, PNG, WebP or TIFF")
-        saved.append({"name": f.filename, "blob": await put_blob(data, f.filename)})
-    claim = await pipeline.enqueue(claim_id.strip(), policy_number, "upload", saved, {"yes": True, "no": False, "unknown": None}[network], member["email"])
+    saved = await store_files(files)
+    claim = await pipeline.enqueue(claim_id.strip(), policy_number, "upload", saved, {"yes": True, "no": False, "unknown": None}[network], member["email"], batch or None)
     return {"id": claim["_id"]}
+
+
+class ClaimNumbers(BaseModel):
+    claim_ids: list[str] = Field(max_length=500)
+
+
+@router.post("/claims/known")
+async def known_claims(body: ClaimNumbers):
+    """Lets the batch screen say what will be replaced or skipped before anything is uploaded."""
+    rows = await db.claims.find({"claim_id": {"$in": body.claim_ids}, "superseded": {"$ne": True}}, {"claim_id": 1, "officer.at": 1}).to_list(1000)
+    decided = {r["claim_id"] for r in rows if r.get("officer")}
+    return {r["claim_id"]: "decided" if r["claim_id"] in decided else "open" for r in rows}
+
+
+@router.post("/claims/{cid}/files", status_code=202)
+async def add_files(cid: str, files: list[UploadFile] = File(), member: dict = Depends(current_member)):
+    """Papers that arrive later. Only the new pages are read. A claim sent back for papers opens again."""
+    claim = await load_open(cid)
+    if claim["status"] == "decided" and claim["officer"]["decision"] != "query":
+        raise HTTPException(409, "This claim is decided. Papers can be added only if it was sent back for papers.")
+    if len(claim["files"]) + len(files) > 60:
+        raise HTTPException(413, "At most 60 files per claim")
+    saved = await store_files(files, {f["name"] for f in claim["files"]})
+    change = {"files": [{**f, "done": True} for f in claim["files"]] + saved, "rendered": False, "status": "queued", "stage": "Waiting", "job": {"run_after": now(), "attempts": 0}, "officer": None}
+    if claim.get("papers_request"):
+        change["papers_request.received_at"] = now()
+    done = await db.claims.update_one({"_id": cid, "version": claim["version"], "status": claim["status"]}, {"$set": change})
+    if not done.modified_count:
+        raise HTTPException(409, "Someone else changed this claim. Reload it and check.")
+    await audit(cid, claim["claim_id"], member["email"], "papers_added", {"files": [f["name"] for f in saved], "reopened": claim["status"] == "decided"})
+    pipeline.wake.set()
+    return {"ok": True}
+
+
+class PapersIn(BaseModel):
+    keys: list[str] | None = Field(None, max_length=60)
+
+
+@router.post("/claims/{cid}/papers-request")
+async def request_papers(cid: str, body: PapersIn, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    items = [x for x in claim.get("missing_papers") or [] if body.keys is None or x["key"] in body.keys]
+    if not items:
+        raise HTTPException(409, "No papers are missing on this claim")
+    saved = {"items": items, "at": now(), "by": member["name"], "letters": [papers.request_letter(claim, items, lang) for lang in ("en", "hi")], "received_at": None}
+    await db.claims.update_one({"_id": cid}, {"$set": {"papers_request": saved}})
+    await audit(cid, claim["claim_id"], member["email"], "papers_requested", {"papers": [x["name"]["en"] for x in items]})
+    return saved
+
+
+class PolicyIn(BaseModel):
+    policy_number: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9 /-]+$")
+
+
+@router.patch("/claims/{cid}/policy")
+async def set_policy(cid: str, body: PolicyIn, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    if claim["status"] == "decided":
+        raise HTTPException(409, "This claim is decided. Change the decision instead.")
+    number = re.sub(r"\s", "", body.policy_number.upper())
+    await db.claims.update_one({"_id": cid}, {"$set": {"policy_number": number, "policy_from": "officer", "status": "queued", "stage": "Waiting", "job": {"run_after": now(), "attempts": 0}}})
+    await audit(cid, claim["claim_id"], member["email"], "policy_number_set", {"from": claim["policy_number"], "to": number})
+    pipeline.wake.set()
+    return {"ok": True}
 
 
 @router.get("/claims/{cid}")
@@ -193,7 +275,7 @@ async def decide(cid: str, body: DecisionIn, member: dict = Depends(current_memb
             raise HTTPException(422, "The amount cannot be more than the bill")
     version = body.version + 1
     officer = {"action": body.action, "decision": decision, "payable_amount": amount, "reason": body.reason.strip(), "by": member["email"], "name": member["name"], "at": now(),
-               "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
+               "review_seconds": await scorecard.seconds_on(cid, member), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
     done = await db.claims.update_one({"_id": cid, "version": body.version}, {"$set": {"status": "decided", "officer": officer, "version": version, "decided_at": now(),
                                                                                      "core": {"state": "pending", "reference": None, "at": now()}}})
     if not done.modified_count:
@@ -218,8 +300,12 @@ async def core_retry(cid: str, member: dict = Depends(current_member)):
 @router.post("/claims/{cid}/reprocess")
 async def reprocess(cid: str, member: dict = Depends(current_member)):
     claim = await load(cid)
-    if claim["status"] != "failed":
-        raise HTTPException(409, "Only a failed claim can be read again")
+    backup = await db.pages.count_documents({"claim": cid, "data.source": "backup"})
+    if claim["status"] != "failed" and not (claim["status"] == "ready" and (backup or (claim.get("interpretation") or {}).get("manual"))):
+        raise HTTPException(409, "Only a claim the AI could not read can be read again")
+    if backup:
+        await db.pages.update_many({"claim": cid, "data.source": "backup"}, {"$set": {"data": None}})
+        await db.claims.update_one({"_id": cid}, {"$inc": {"progress.done": -backup}})
     await db.claims.update_one({"_id": cid}, {"$set": {"status": "queued", "job": {"run_after": now(), "attempts": 0}, "error": None}})
     await audit(cid, claim["claim_id"], member["email"], "reprocess_requested")
     pipeline.wake.set()
@@ -237,29 +323,26 @@ async def chat_history(cid: str):
 
 @router.post("/claims/{cid}/chat")
 async def chat(cid: str, body: ChatIn, member: dict = Depends(current_member)):
+    await slow_down(member, "assistant_asked")
     claim = await load_open(cid)
     pages = await db.pages.find({"claim": cid}, {"words": 0}).sort("index", 1).to_list(1000)
     history = await db.chats.find({"claim": cid}).sort("at", -1).to_list(6)
-    try:
-        answer = await assist.ask(claim, pages, body.question, history[::-1])
-    except AIError as exc:
-        raise HTTPException(503, "The assistant is busy. Please try again.") from exc
+    answer = await assist.ask(claim, pages, body.question, history[::-1])
     asked = {"_id": new_id(), "claim": cid, "role": "user", "text": body.question, "by": member["email"], "at": now()}
-    reply = {"_id": new_id(), "claim": cid, "role": "assistant", "text": answer["answer"], "at": now() + timedelta(milliseconds=1), **{k: answer[k] for k in ("citations", "found", "unverified")}}
+    reply = {"_id": new_id(), "claim": cid, "role": "assistant", "text": answer["answer"], "at": now() + timedelta(milliseconds=1), **{k: answer[k] for k in ("citations", "found", "unverified", "fallback")}}
     await db.chats.insert_many([asked, reply])
     await audit(cid, claim["claim_id"], member["email"], "assistant_asked", {"question": body.question, "answer": answer["answer"], "cost_inr": answer["usage"]["cost_inr"]})
     return out(reply)
 
 
 @router.post("/claims/{cid}/letter")
-async def letter(cid: str, language: Literal["en", "hi"] = "en", member: dict = Depends(current_member)):
+async def letter(cid: str, member: dict = Depends(current_member)):
+    """Always both languages, from the same result, so the two can be compared before sending."""
+    await slow_down(member, "letter_drafted", 10)
     claim = await load_open(cid)
-    try:
-        result = await assist.letter(claim, language)
-    except AIError as exc:
-        raise HTTPException(503, "The assistant is busy. Please try again.") from exc
-    await audit(cid, claim["claim_id"], member["email"], "letter_drafted", {"language": language})
-    return result
+    letters = await asyncio.gather(assist.letter(claim, "en"), assist.letter(claim, "hi"))
+    await audit(cid, claim["claim_id"], member["email"], "letter_drafted", {"languages": ["en", "hi"], "clauses": letters[0]["clauses"]})
+    return {"letters": letters}
 
 
 @router.get("/hospitals")
@@ -390,10 +473,11 @@ async def simulate(body: Simulation):
 
 @router.get("/evals")
 async def evals():
-    path = Path(__file__).parent / "eval_results.json"
-    if not path.exists():
+    here = Path(__file__).parent
+    if not (here / "eval_results.json").exists():
         raise HTTPException(404, "No eval run yet")
-    return json.loads(path.read_text())
+    safety = here / "safety_results.json"
+    return {**json.loads((here / "eval_results.json").read_text()), "safety": json.loads(safety.read_text()) if safety.exists() else None}
 
 
 @router.get("/audit")
