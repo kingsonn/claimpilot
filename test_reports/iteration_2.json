@@ -27,7 +27,7 @@
     "/app/backend/tests/backend_test.py (new: iteration-2 regression suite, 16 tests, 100% pass)"
   ],
   "success_rate": {"backend": "100% (16/16 pytest)", "frontend": "~90% (fixture-dependent flows not exercised)"},
-  "test_credentials": "admin+clerk_test@example.com, officer+clerk_test@example.com, Test-pass-12345! (Clerk dev). Tokens via bash /tmp/runaz.sh /tmp/tok.py admin|officer.",
+  "test_credentials": "admin+clerk_test@example.com, officer+clerk_test@example.com, [removed] (Clerk dev). Tokens via bash /tmp/runaz.sh /tmp/tok.py admin|officer.",
   "seed_data_creation": "Set pilot.manual_minutes=25 via PUT /api/scorecard/baseline (persisted; previously null). Toggled officer.pilot to true then back to false. Created ~22 chat messages and a papers_request + a letter audit entry on CR-05. No new claims created.",
   "retest_needed": false,
   "main_agent_can_self_test": true,

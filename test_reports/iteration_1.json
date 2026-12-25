@@ -34,7 +34,7 @@
     "/app/backend/tests/backend_test.py (new regression suite)"
   ],
   "success_rate": {"backend": "100%", "frontend": "~85%"},
-  "test_credentials": "admin+clerk_test@example.com / officer+clerk_test@example.com, password Test-pass-12345!, Clerk dev instance (code 424242 on new browser). Sign-in via /sign_in_tokens ticket works.",
+  "test_credentials": "admin+clerk_test@example.com / officer+clerk_test@example.com, password [removed], Clerk dev instance (code 424242 on new browser). Sign-in via /sign_in_tokens ticket works.",
   "seed_data_creation": "Created hook claims via /api/eval/claims (sources: /_t/CR-05/*): CR-05 (existing), TEST-DUP-CR05 (duplicate_bill check), TEST-BADURL (bad url), TEST-SSRF (private address). These were persisted by the pipeline and do not need deletion for the eval hook contract, but main agent may want to purge TEST-* if desired.",
   "retest_needed": true,
   "main_agent_can_self_test": true,
