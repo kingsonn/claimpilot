@@ -1,5 +1,12 @@
 # Changelog
 
+## Pilot tools and AI safety: 25 December 2026
+- Batch upload, letters in English and Hindi together, missing papers request, pilot scorecard.
+- The policy number is read from the papers when nobody types it. Papers can be added later, and a claim sent back for papers opens again.
+- Guardrails against trick text, checks on every AI answer, and a plain-code backup when the AI is down.
+- Changed: a claim no longer fails when Azure is down. It reaches an officer marked as read by the backup.
+- Changed: when the two readings of an amount disagree, the claim goes to an officer. No sample claim is affected.
+
 ## 2027.1 rules: shipped 25 December 2026, in force for admissions from 1 January 2027
 
 Client change request M7, Starr Health's new policy year.

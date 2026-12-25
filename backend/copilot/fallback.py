@@ -117,7 +117,7 @@ def answer(claim: dict, question: str, why: str) -> dict:
     r, f = claim["result"], claim["record"]["fields"]
     hindi = bool(re.search(r"[\u0900-\u097F]", question))
     decision, billed, paid = DECISION["hi" if hindi else "en"][r["decision"]], inr(r["billed_from_lines"]), inr(r["payable_amount"])
-    why_list = [s["title"] for s in claim["signals"]] + r["queries"] + r["reasons"]
+    why_list = [s["title"] for s in claim["signals"]] + r["queries"] + [x for x in r["reasons"] if "7.4" not in x]
     if hindi:
         text = f"{why} नियमों के अनुसार: {decision}। बिल ₹{billed}, देय ₹{paid}। " + " ".join(f"{(reason_hi(x) or x).rstrip('।')}।" for x in dict.fromkeys(why_list))
     else:

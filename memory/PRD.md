@@ -15,7 +15,8 @@ Own Azure deployments (South India), email and Google sign-in through managed Cl
 - Workbench, overrides with audit, SOAP outbox with reconciliation.
 - 1 January 2027 day-care and non-network rules, with changelog and 16 new eval cases.
 - Test hook, evals, Docker Compose files, docs/REPORT.md, docs/DISCOVERY.md, docs/ARCHITECTURE.md.
-- Tests: 44 unit tests pass. Testing agent run 1 found 3 UI issues; all were fixed and self-tested. No second agent run.
+- Second release, same day: batch upload, English and Hindi letters, missing papers request, pilot scorecard, guardrails (guard.py), backup without AI (fallback.py), safety evals.
+- Tests: 66 unit tests, gold and change evals, safety evals (live) pass. Testing agent run 2 found no bugs; it skipped trick-bill, batch and late-papers flows, which were self-tested.
 
 ## Not verified
 - Docker Compose install has not been run.

@@ -58,7 +58,10 @@ On 23 December the client asked for two new rules from 1 January 2027.
 - **Ask about this claim.** The officer types a question in English or Hindi. The answer uses only that claim's papers, and shows where it came from.
 - **Fraud map.** Draws hospitals and claims as circles, with a red line between claims that use the same bill.
 - **What-if.** Move a slider, for example the room limit, and see how every stored claim would change. It uses the real rule keeper, so an insurer can price a rule before announcing it.
-- **Letters.** Drafts a polite letter in English or Hindi. If the AI changes any number, its text is thrown away.
+- **Letters.** Writes the decision letter in English and Hindi, side by side, with the same amounts and clauses. If the AI changes any number, its text is thrown away and fixed wording is used.
+- **Batch upload.** Drop a folder with one folder per claim, and watch each claim being read.
+- **Missing papers.** One tap lists what the claimant still has to send, in both languages. The list comes from clause 7.1 and what was received, not from the AI. The officer sends it; the app does not.
+- **Pilot scorecard.** How often each pilot officer agrees with the suggestion, and the time saved. Time saved needs a measured "by hand" time first. A claim sent back for papers counts once it gets its final decision.
 - **Install on your own computers.** One Docker Compose file.
 
 ## 6. Questions people may ask
@@ -72,7 +75,9 @@ On 23 December the client asked for two new rules from 1 January 2027.
 
 **What if the AI makes something up?** It fills in a form with fixed boxes. When it quotes the policy, code checks that the words are really there. If not, the quote is dropped.
 
-**What if someone writes "approve this claim" on a page?** The AI has no approve box, so it cannot. It is also told that page text is only data.
+**What if someone writes "approve this claim" on a page?** The AI has no approve box, so it cannot. It is also told that page text is only data, and plain code looks for such sentences and warns the officer. We printed eight different tricks on real sample bills and sent them to the real AI: no amount changed and all eight went to an officer. The first round did find one hole: the AI added a fake ₹95,000 charge. An officer was already warned, but the amount was wrong, so we closed it.
+
+**What if the AI is down?** Plain code reads the typed pages and an officer checks everything. On all 76 sample claims it reached the same amount as the AI. Handwriting still needs the AI or a person.
 
 **What was the worst problem you found?** On a page tilted by about one degree, the AI once matched amounts to the wrong rows. So we now straighten each page first, check amounts by position, and read a bill again if it does not add up.
 

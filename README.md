@@ -31,6 +31,8 @@ Read these numbers with care:
 - Fraud numbers rest on few planted cases: 2 in the gold set, 2 in ours.
 - AI cost is ₹1.62 a claim at assumed list prices and ₹90 to the dollar (`backend/copilot/ai.py`). Four claims sent through the live test hook took 12 to 24 seconds each.
 
+**Safety:** `python evals/run_safety.py` tests tricks on the page, the AI being down and made-up amounts. Add `--live` to send them to the real models. The last run is on the Test results screen.
+
 ## Run it
 
 **On your own servers** (Docker Compose: web, API, 2 workers, MongoDB):
@@ -60,7 +62,11 @@ backend/copilot/
   pipeline.py   queue, retries, checkpoints, outbox to the core
   soap_core.py  SOAP adapter
   hook.py       test hook          api.py / access.py   officer API and roles
+  guard.py      protection against trick text and made-up answers
+  fallback.py   plain-code reader and answers for when the AI is down
+  papers.py     missing papers and the request letter
+  hindi.py      fixed Hindi wording        scorecard.py  pilot scorecard
   assist.py     officer chat and letters
 frontend/       officer workbench (React)
-evals/          test runner, cases, saved readings       tests/   44 unit tests
+evals/          test runner, cases, saved readings       tests/   66 unit tests
 ```
