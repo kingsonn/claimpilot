@@ -1,57 +1,41 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Show, SignIn, SignUp } from "@clerk/react";
+import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
+import { Shell } from "@/components/Shell";
+import Welcome from "@/pages/Welcome";
+import Queue from "@/pages/Queue";
+import Claim from "@/pages/Claim";
+import FraudMap from "@/pages/FraudMap";
+import Simulator from "@/pages/Simulator";
+import Performance from "@/pages/Performance";
+import Evals from "@/pages/Evals";
+import AuditLog from "@/pages/AuditLog";
+import Team from "@/pages/Team";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const AuthPage = ({ children }) => <main className="flex min-h-screen items-center justify-center p-4">{children}</main>;
+const Root = () => (<><Show when="signed-in"><Shell /></Show><Show when="signed-out"><Signed /></Show></>);
+const Signed = () => (window.location.pathname === "/" ? <Welcome /> : <Navigate to="/sign-in" replace />);
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+export default function App() {
   return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
-
-function App() {
-  return (
-    <div className="App">
-      <BrowserRouter>
+    <BrowserRouter>
+      <ClerkAuthProvider>
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
+          <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthPage>} />
+          <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthPage>} />
+          <Route element={<Root />}>
+            <Route index element={<Queue />} />
+            <Route path="claims/:id" element={<Claim />} />
+            <Route path="fraud" element={<FraudMap />} />
+            <Route path="simulator" element={<Simulator />} />
+            <Route path="performance" element={<Performance />} />
+            <Route path="evals" element={<Evals />} />
+            <Route path="audit" element={<AuditLog />} />
+            <Route path="team" element={<Team />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </div>
+      </ClerkAuthProvider>
+    </BrowserRouter>
   );
 }
-
-export default App;

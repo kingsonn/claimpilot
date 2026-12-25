@@ -1,0 +1,31 @@
+# On-prem install: copy deploy/env.example to .env, fill it in, then run: docker compose up -d --build
+x-backend: &backend
+  build: { context: ., dockerfile: Dockerfile.backend }
+  env_file: .env
+  environment: &env
+    MONGO_URL: mongodb://mongo:27017
+  depends_on:
+    mongo: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  mongo:
+    image: mongo:7
+    volumes: [claims-data:/data/db]
+    healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"], interval: 10s, retries: 10 }
+    restart: unless-stopped
+  api:
+    <<: *backend
+    environment: { <<: *env, RUN_WORKERS: "false" }
+  worker:
+    <<: *backend
+    command: python -m copilot.worker
+    deploy: { replicas: 2 }
+  web:
+    build: { context: ., dockerfile: Dockerfile.frontend }
+    ports: ["8080:80"]
+    depends_on: [api]
+    restart: unless-stopped
+
+volumes:
+  claims-data:

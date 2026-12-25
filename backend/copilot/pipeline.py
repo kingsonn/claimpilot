@@ -1,0 +1,357 @@
+"""Claim processing: a durable Mongo queue with leases, retries and page-level checkpoints."""
+import asyncio
+import logging
+import os
+import re
+import socket
+import time
+import uuid
+from datetime import timedelta
+
+from pymongo import ReturnDocument
+
+from . import ai, assemble, clauses, download, extract, fraud, pages as page_tools, rules
+from .soap_core import CoreFault, core
+from .store import audit, db, get_blob, new_id, now, put_blob
+
+log = logging.getLogger("copilot.pipeline")
+MAX_ATTEMPTS = 4
+LEASE = timedelta(seconds=90)
+WORKER = f"{socket.gethostname()}-{uuid.uuid4().hex[:6]}"
+wake = asyncio.Event()
+
+
+def hospital_key(name: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+async def enqueue(claim_id: str, policy_number: str, source: str, files: list[dict], network=None, actor="system") -> dict:
+    """files: [{name, blob}] for uploads or [{name, url}] for the test hook."""
+    claim = {"_id": new_id(), "claim_id": claim_id, "policy_number": policy_number.strip().upper(), "source": source, "files": files,
+             "network": network, "network_source": "claim" if network is not None else None, "status": "queued", "stage": "Waiting",
+             "progress": {"done": 0, "total": 0}, "received_at": now(), "job": {"run_after": now(), "attempts": 0}, "corrections": {},
+             "version": 0, "superseded": False}
+    await db.claims.update_many({"claim_id": claim_id, "officer": None}, {"$set": {"superseded": True}})
+    await db.claims.insert_one(claim)
+    await audit(claim["_id"], claim_id, actor, "claim_received", {"files": [f["name"] for f in files], "source": source, "network": network})
+    wake.set()
+    return claim
+
+
+async def _lease() -> dict | None:
+    t = now()
+    return await db.claims.find_one_and_update(
+        {"$or": [{"status": "queued", "job.run_after": {"$lte": t}}, {"status": "processing", "job.lease_until": {"$lt": t}}]},
+        {"$set": {"status": "processing", "job.lease_until": t + LEASE, "job.worker": WORKER, "started_at": t}, "$inc": {"job.attempts": 1}},
+        sort=[("received_at", 1)], return_document=ReturnDocument.AFTER)
+
+
+async def _heartbeat(cid: str):
+    while True:
+        await asyncio.sleep(25)
+        await db.claims.update_one({"_id": cid, "job.worker": WORKER}, {"$set": {"job.lease_until": now() + LEASE}})
+
+
+async def worker():
+    while True:
+        try:
+            claim = await _lease()
+        except Exception:
+            log.exception("queue read failed")
+            await asyncio.sleep(3)
+            continue
+        if claim is None:
+            wake.clear()
+            try:
+                await asyncio.wait_for(wake.wait(), 1.5)
+            except asyncio.TimeoutError:
+                pass
+            continue
+        beat = asyncio.create_task(_heartbeat(claim["_id"]))
+        try:
+            await process(claim)
+        except asyncio.CancelledError:
+            await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "queued", "job.run_after": now()}, "$inc": {"job.attempts": -1}})
+            raise
+        except Exception as exc:
+            await _failed(claim, exc)
+        finally:
+            beat.cancel()
+
+
+async def _failed(claim: dict, exc: Exception):
+    log.exception("claim %s failed", claim["claim_id"])
+    attempts, final = claim["job"]["attempts"], isinstance(exc, (page_tools.BadFile, download.Refused))
+    message = str(exc)[:300] if isinstance(exc, (page_tools.BadFile, download.Refused, ai.AIError, CoreFault)) else "Unexpected processing error"
+    if final or attempts >= MAX_ATTEMPTS:
+        await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "failed", "stage": "Failed", "error": message, "failed_at": now()}})
+        await audit(claim["_id"], claim["claim_id"], "system", "processing_failed", {"error": message, "attempts": attempts})
+        return
+    wait = 5 * 2 ** (attempts - 1)
+    await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "queued", "stage": f"Retrying in {wait}s", "error": message,
+                                                               "job.run_after": now() + timedelta(seconds=wait)}})
+    await audit(claim["_id"], claim["claim_id"], "system", "processing_retry", {"error": message, "attempt": attempts, "wait_seconds": wait})
+
+
+async def _stage(cid: str, stage: str):
+    await db.claims.update_one({"_id": cid}, {"$set": {"stage": stage}})
+
+
+async def _render(claim: dict) -> tuple[list[dict], list[str]]:
+    """One page row per page image. Skipped on retry when it already happened."""
+    if claim.get("rendered"):
+        return await db.pages.find({"claim": claim["_id"]}).sort("index", 1).to_list(1000), claim.get("bad_files", [])
+    rows, bad = [], []
+
+    async def load(f):
+        data = await (get_blob(f["blob"]) if f.get("blob") else download.fetch(f["url"]))
+        try:
+            return f, await asyncio.to_thread(page_tools.render, data)
+        except page_tools.BadFile:
+            return f, None
+    for f, rendered in await asyncio.gather(*[load(f) for f in claim["files"]]):
+        if rendered is None:
+            bad.append(f["name"])
+            continue
+        for i, (jpeg, w, h) in enumerate(rendered):
+            rows.append({"_id": f"{claim['_id']}-{len(rows)}", "claim": claim["_id"], "index": len(rows), "file": f["name"], "page_in_file": i, "width": w, "height": h,
+                         "blob": await put_blob(jpeg, f"{claim['claim_id']}-{len(rows)}.jpg"), "data": None})
+    if not rows:
+        raise page_tools.BadFile("None of the files could be opened as a PDF or image")
+    await asyncio.gather(*[db.pages.replace_one({"_id": r["_id"]}, r, upsert=True) for r in rows])
+    await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"rendered": True, "bad_files": bad, "progress": {"done": 0, "total": len(rows)}}})
+    return rows, bad
+
+
+async def _read(claim: dict, page: dict):
+    if page.get("data"):
+        return
+    jpeg = await get_blob(page["blob"])
+
+    t = time.monotonic()
+    straight, words = await asyncio.to_thread(page_tools.read_words, jpeg)
+    ocr_ms = int((time.monotonic() - t) * 1000)
+    blob = page["blob"] if straight is jpeg else await put_blob(straight, f"{page['_id']}.jpg")
+    data, usage = await extract.read_page(straight)
+    update = {"words": words, "data": data, "usage": usage, "ocr_ms": ocr_ms, "blob": blob}
+    page.update(update)
+    await db.pages.update_one({"_id": page["_id"]}, {"$set": update})
+    await db.claims.update_one({"_id": claim["_id"]}, {"$inc": {"progress.done": 1}})
+
+
+async def get_policy(number: str) -> dict | None:
+    cached = await db.policies.find_one({"_id": number})
+    if cached and now() - cached["fetched_at"] < timedelta(hours=6):
+        return cached["policy"]
+    try:
+        policy = await core.get_policy(number)
+    except CoreFault as fault:
+        if fault.code == "POLICY_NOT_FOUND":
+            return None
+        raise
+    await db.policies.replace_one({"_id": number}, {"policy": policy, "fetched_at": now()}, upsert=True)
+    return policy
+
+
+async def _second_look(record: dict, rows: list[dict]) -> list[dict]:
+    """Before accusing a bill of a wrong total, a stronger model in the same region reads that page again."""
+    used = []
+    for bill in record["bills"]:
+        if bill["printed_total"] is None or abs(bill["printed_total"] - bill["line_sum"]) <= 1:
+            continue
+        for page in [p for p in rows if p["index"] in bill["pages"]]:
+            data, usage = await extract.read_page(await get_blob(page["blob"]), ai.reasoning_model())
+            used.append(usage)
+            if abs((data["printed_total"] or 0) - sum(x["amount"] for x in data["line_items"])) <= 1:
+                page["data"] = data
+                await db.pages.update_one({"_id": page["_id"]}, {"$set": {"data": data, "reread": True}})
+    return used
+
+
+def _views(rows: list[dict]) -> list[dict]:
+    return [{**p, "id": p["_id"]} for p in rows]
+
+
+async def process(claim: dict):
+    cid, t0, timing = claim["_id"], time.monotonic(), {}
+
+    def lap(name):
+        nonlocal t0
+        timing[name] = int((time.monotonic() - t0) * 1000)
+        t0 = time.monotonic()
+
+    await _stage(cid, "Opening files")
+    rows, _ = await _render(claim)
+    lap("open_files")
+    await _stage(cid, "Reading pages")
+    policy_task = asyncio.create_task(get_policy(claim["policy_number"]))
+    reads = await asyncio.gather(*[_read(claim, p) for p in rows], return_exceptions=True)
+    lap("read_pages")
+    policy = (await asyncio.gather(policy_task, return_exceptions=True))[0]
+    for outcome in [*reads, policy]:
+        if isinstance(outcome, BaseException):
+            raise outcome
+    lap("core_policy")
+    record = assemble.assemble(_views(rows))
+    extra = await _second_look(record, rows)
+    if extra:
+        record = assemble.assemble(_views(rows))
+    lap("second_look")
+    await _stage(cid, "Applying policy")
+    interpretation, usage = None, None
+    if policy:
+        interpretation, usage = await clauses.interpret(policy["plan"], assemble.facts(record, None))
+    lap("clause_reading")
+    usages = [p["usage"] for p in rows if p.get("usage")] + extra + ([usage] if usage else [])
+    await db.claims.update_one({"_id": cid}, {"$set": {
+        "policy": policy, "interpretation": interpretation,
+        "usage": {"cost_inr": round(sum(u["cost_inr"] for u in usages), 3), "calls": len(usages),
+                  "tokens_in": sum(u["tokens_in"] for u in usages), "tokens_out": sum(u["tokens_out"] for u in usages)}}})
+    await db.bill_index.update_many({"claim": cid}, {"$set": {"active": False}})
+    index = [{"_id": f"{cid}-{i}", "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": claim["received_at"], "hospital": b["hospital"],
+              **{k: b[k] for k in ("bill_number", "bill_key", "fingerprint")}} for i, b in enumerate(record["bills"])]
+    for row in index:
+        await db.bill_index.replace_one({"_id": row["_id"]}, row, upsert=True)
+    result = await recompute(cid)
+    lap("rules_and_fraud")
+    timing["total"] = sum(timing.values())
+    await db.claims.update_one({"_id": cid}, {"$set": {"status": "ready", "stage": "Ready", "ready_at": now(), "timing": timing, "error": None}})
+    await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"][k] for k in ("decision", "payable_amount", "claim_type", "rules_version", "reasons", "clauses")}
+                | {"fraud_flags": [s["flag"] for s in result["signals"]]})
+    for later in await _matches(claim, record, later=True):
+        if await db.claims.count_documents({"_id": later["claim"], "status": "ready"}):
+            await recompute(later["claim"])
+
+
+async def _matches(claim: dict, record: dict, later=False) -> list[dict]:
+    keys = [k for k in {b["bill_key"] for b in record["bills"]} if k]
+    prints = [k for k in {b["fingerprint"] for b in record["bills"]} if k]
+    if not keys and not prints:
+        return []
+    return await db.bill_index.find({"active": True, "claim_id": {"$ne": claim["claim_id"]}, "received_at": {"$gt" if later else "$lt": claim["received_at"]},
+                                     "$or": [{"bill_key": {"$in": keys}}, {"fingerprint": {"$in": prints}}]}, {"_id": 0}).to_list(20)
+
+
+def _apply_corrections(record: dict, corrections: dict):
+    for name, value in corrections.items():
+        if name.startswith("line_"):
+            line = record["lines"][int(name[5:])]
+            line.update(amount=float(value), verified=True)
+        else:
+            record["fields"][name] = {**record["fields"][name], "value": value, "corrected": True, "inferred": None, "confidence": 1}
+    if any(k.startswith("line_") for k in corrections):
+        for b in record["bills"]:
+            b["line_sum"] = round(sum(x["amount"] for x in b["lines"]), 2)
+        record["fields"]["total_billed"].update(value=round(sum(b["line_sum"] for b in record["bills"]), 2), corrected=True)
+
+
+async def recompute(cid: str) -> dict:
+    """Rules and fraud from stored readings. No AI call, so it is instant and repeatable."""
+    claim = await db.claims.find_one({"_id": cid})
+    rows = _views(await db.pages.find({"claim": cid}).sort("index", 1).to_list(1000))
+    record = assemble.assemble(rows)
+    _apply_corrections(record, claim["corrections"])
+    network, source = claim.get("network"), claim.get("network_source")
+    hospital = record["fields"]["hospital"]["value"]
+    if network is None and hospital:
+        await db.hospitals.update_one({"_id": hospital_key(hospital)}, {"$setOnInsert": {"name": hospital, "network": None}}, upsert=True)
+        known = await db.hospitals.find_one({"_id": hospital_key(hospital)})
+        network, source = known["network"], "hospital" if known["network"] is not None else None
+    policy = claim.get("policy")
+    signals, advice = fraud.detect(record, rows, policy, await _matches(claim, record))
+    if claim.get("bad_files"):
+        advice.append(f"Could not open: {', '.join(claim['bad_files'])}")
+    cleared = [s for s in signals if s["flag"] in claim.get("cleared_flags", [])]
+    signals = [s for s in signals if s not in cleared]
+    if policy:
+        result = rules.adjudicate(assemble.facts(record, network, claim.get("interpretation")), policy)
+    else:
+        result = {"rules_version": None, "claim_type": "inpatient", "decision": "query", "payable_amount": 0, "lines": [], "steps": [], "clauses": [],
+                  "billed_from_lines": record["fields"]["total_billed"]["value"] or 0, "copay": None, "age_at_admission": None, "notes": [],
+                  "reasons": [], "queries": [f"Policy {claim['policy_number']} was not found in the core system"]}
+    if signals:
+        result["decision"] = "query"
+        result["clauses"] = sorted({*result["clauses"], "7.4"})
+        result["reasons"] = [f"{s['title']} (clause 7.4)" for s in signals] + result["reasons"]
+    if claim.get("bad_files") and not result["queries"]:
+        result["queries"].append("Some files could not be opened")
+        result["decision"] = "query"
+    record["pages"] = None
+    out = {"result": result, "signals": signals, "cleared_signals": cleared, "advice": advice, "effective_network": network, "network_from": source,
+           "record": {k: record[k] for k in ("fields", "bills", "repeated_pages", "is_accident")}, "lines_raw": record["lines"],
+           "discharge_text": record["discharge_text"]}
+    await db.claims.update_one({"_id": cid}, {"$set": out})
+    return out
+
+
+async def queue_for_core(cid: str):
+    """RequestId is fixed per decision version, so running this twice still means one submission."""
+    c = await db.claims.find_one({"_id": cid})
+    o = c["officer"]
+    remarks = o["reason"] if o["action"] == "override" else "; ".join(c["result"]["reasons"] + c["result"]["queries"])
+    row = {"claim": cid, "claim_id": c["claim_id"], "version": c["version"], "decision": o["decision"], "amount": o["payable_amount"], "remarks": remarks,
+           "state": "pending", "attempts": 0, "next_at": now(), "created_at": now()}
+    await db.outbox.update_one({"_id": f"{cid}-v{c['version']}"}, {"$setOnInsert": row}, upsert=True)
+
+
+async def rescue_decisions():
+    """Covers a crash between saving a decision and queueing it for the core."""
+    stuck = await db.claims.find({"status": "decided", "core.state": "pending", "decided_at": {"$lt": now() - timedelta(seconds=60)}}, {"_id": 1}).to_list(100)
+    for c in stuck:
+        await queue_for_core(c["_id"])
+
+
+async def push_due():
+    """Outbox: every officer decision reaches the core exactly once, then is read back and compared."""
+    t = now()
+    item = await db.outbox.find_one_and_update({"state": {"$in": ["pending", "sent"]}, "next_at": {"$lte": t}},
+                                               {"$set": {"next_at": t + timedelta(seconds=120)}, "$inc": {"attempts": 1}}, sort=[("next_at", 1)],
+                                               return_document=ReturnDocument.AFTER)
+    if not item:
+        return False
+    newest = await db.outbox.find_one({"claim": item["claim"]}, sort=[("version", -1)])
+    if newest["_id"] != item["_id"]:
+        await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": "superseded"}})
+        return True
+    try:
+        if item["state"] == "pending":
+            sent = await core.submit(item["claim_id"], item["decision"], item["amount"], item["remarks"], item["_id"])
+            await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": "sent", "next_at": now(), "reference": sent["reference"], "core_status": sent["status"]}})
+            await _core_state(item, "sent", sent["reference"])
+            await audit(item["claim"], item["claim_id"], "system", "core_submitted", {"reference": sent["reference"], "request_id": item["_id"], "status": sent["status"]})
+            return True
+        live = await core.status(item["claim_id"])
+        same = live["reference"] == item["reference"] and float(live["payable_amount"] or 0) == float(item["amount"])
+        state = "reconciled" if same else "mismatch"
+        await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": state, "core_status": live["status"], "core_reply": live}})
+        await _core_state(item, state, item["reference"])
+        await audit(item["claim"], item["claim_id"], "system", "core_reconciled" if same else "core_mismatch", live)
+    except CoreFault as fault:
+        dead = fault.code == "INVALID_REQUEST" or item["attempts"] >= 12
+        await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"last_error": fault.code, "next_at": now() + timedelta(seconds=min(10 * 2 ** item["attempts"], 1800)),
+                                                                  **({"state": "failed"} if dead else {})}})
+        await _core_state(item, "failed" if dead else "retrying", item.get("reference"))
+        await audit(item["claim"], item["claim_id"], "system", "core_error", {"code": fault.code, "attempt": item["attempts"]})
+    return True
+
+
+async def _core_state(item: dict, state: str, reference):
+    await db.claims.update_one({"_id": item["claim"], "version": item["version"]}, {"$set": {"core": {"state": state, "reference": reference, "at": now()}}})
+
+
+async def outbox_worker():
+    rescued = 0.0
+    while True:
+        try:
+            if time.monotonic() - rescued > 60:
+                rescued = time.monotonic()
+                await rescue_decisions()
+            busy = await push_due()
+        except Exception:
+            log.exception("outbox failed")
+            busy = False
+        await asyncio.sleep(0.2 if busy else 2)
+
+
+def start() -> list[asyncio.Task]:
+    return [asyncio.create_task(worker()) for _ in range(int(os.environ["WORKER_CONCURRENCY"]))] + [asyncio.create_task(outbox_worker())]

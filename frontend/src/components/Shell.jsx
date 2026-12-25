@@ -1,0 +1,36 @@
+import { NavLink, Outlet } from "react-router-dom";
+import { UserButton } from "@clerk/react";
+import { useQuery } from "@tanstack/react-query";
+import { get } from "@/lib/api";
+import { Failed, Loading } from "@/components/bits";
+import { Toaster } from "@/components/ui/sonner";
+
+const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/evals", "Test results"]];
+
+export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => get("/me") });
+
+export const Shell = () => {
+  const me = useMe();
+  if (me.isLoading) return <Loading />;
+  if (me.isError) return <Failed text="We could not open your account. Refresh to try again." />;
+  const links = me.data.role === "admin" ? [...LINKS, ["/audit", "Audit log"], ["/team", "Team"]] : LINKS;
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-40 bg-primary text-white">
+        <div className="mx-auto flex max-w-[1680px] items-center gap-4 px-4 lg:gap-8 lg:px-6">
+          <NavLink to="/" className="display shrink-0 py-3 text-lg font-extrabold" data-testid="brand-link">Starr <span className="text-[#ffb347]">Claims</span></NavLink>
+          <nav className="flex flex-1 overflow-x-auto" aria-label="Main">
+            {links.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === "/"} data-testid={`nav-${label.toLowerCase().replaceAll(" ", "-")}`}
+                className={({ isActive }) => `whitespace-nowrap border-b-[3px] px-3 py-3.5 text-sm transition-colors ${isActive ? "border-[#ff9f1c] font-semibold" : "border-transparent text-white/75 hover:text-white"}`}>{label}</NavLink>
+            ))}
+          </nav>
+          <span className="hidden text-right text-xs leading-tight text-white/75 md:block" data-testid="user-role">{me.data.name}<br />{me.data.role === "admin" ? "Admin" : "Claims officer"}</span>
+          <UserButton />
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1680px] px-4 py-6 lg:px-6"><Outlet context={me.data} /></main>
+      <Toaster position="bottom-right" />
+    </div>
+  );
+};

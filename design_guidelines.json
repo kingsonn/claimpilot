@@ -1,0 +1,205 @@
+{
+  "archetype": "The Sovereign Actuary & Clinical Precision",
+  "design_rationale": "Built specifically for Starr Health's high-stakes claims officer workbench (handling 40,000 claims/month in India). Blends clinical institutional trust (deep navy, star amber, clinical slate) with high-density financial terminal precision. Every pixel radiates executive enterprise authority, ergonomic document-review comfort, and zero-fatigue high-contrast legibility.",
+  "theme": "dark_and_light_capable_default_dark",
+  "typography": {
+    "headline_font": "Cabinet Grotesk, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    "body_font": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    "mono_font": "JetBrains Mono, 'Fira Code', Menlo, Consolas, monospace",
+    "scale": {
+      "h1": "text-3xl sm:text-4xl font-extrabold tracking-tight",
+      "h2": "text-2xl sm:text-3xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-tight",
+      "h4": "text-base sm:text-lg font-semibold tracking-normal",
+      "body": "text-sm leading-relaxed",
+      "caption": "text-xs font-medium uppercase tracking-[0.08em]",
+      "table_dense": "text-xs leading-5"
+    }
+  },
+  "colors": {
+    "palette": {
+      "obsidian_base": "#0A0D14",
+      "surface_elevated": "#111622",
+      "surface_card": "#161D2E",
+      "surface_hover": "#1D263B",
+      "border_subtle": "#25314C",
+      "border_highlight": "#384B73",
+      "starr_navy": "#0B2265",
+      "starr_blue_vivid": "#1E60FF",
+      "starr_blue_subtle": "#173A7A",
+      "starr_amber": "#FF9F1C",
+      "starr_amber_muted": "rgba(255, 159, 28, 0.15)",
+      "fraud_alert_crimson": "#F43F5E",
+      "fraud_alert_bg": "rgba(244, 63, 94, 0.12)",
+      "adjudicated_emerald": "#10B981",
+      "adjudicated_bg": "rgba(16, 185, 129, 0.12)",
+      "review_purple": "#8B5CF6",
+      "text_primary": "#F8FAFC",
+      "text_secondary": "#94A3B8",
+      "text_muted": "#64748B"
+    },
+    "semantic_mapping": {
+      "straight_through_processing": "text-emerald-400 bg-emerald-950/60 border-emerald-800/60",
+      "fraud_flag_high": "text-rose-400 bg-rose-950/60 border-rose-800/60",
+      "override_state": "text-amber-400 bg-amber-950/60 border-amber-800/60",
+      "soap_core_synced": "text-sky-400 bg-sky-950/60 border-sky-800/60",
+      "waiting_period_alert": "text-purple-400 bg-purple-950/60 border-purple-800/60"
+    }
+  },
+  "layout_architecture": {
+    "shell": "h-screen w-screen flex flex-col bg-[#0A0D14] text-slate-100 overflow-hidden font-sans select-none",
+    "top_navbar": {
+      "height": "h-14",
+      "style": "bg-[#111622]/90 backdrop-blur-md border-b border-[#25314C] px-4 flex items-center justify-between z-50",
+      "elements": [
+        "Starr Health Copilot logo + Badge ('STAR-ATOM HCX-V4')",
+        "Live System Health Metrics: 40k Monthly Run-rate, STP Auto-Adjudicate: 68.4%, Avg TAT: 4.2 mins, SOAP Core: Synced",
+        "Navigation Tabs: [Queue, Claim Cockpit, Fraud Network, Policy Simulator, Evals & Benchmarks, Audit Trail, Admin Users]",
+        "Officer Profile & Role Switcher: 'Dr. Aarav Mehta (Senior Medical Adjudicator - Level 3 Approval Authority)' + Quick Upload CTA"
+      ]
+    },
+    "split_workbench_grid": {
+      "type": "2-column synchronized interactive split-view",
+      "left_pane_width": "w-1/2 lg:w-[48%] border-r border-[#25314C] flex flex-col bg-[#0D111A] h-[calc(100vh-3.5rem)]",
+      "right_pane_width": "w-1/2 lg:w-[52%] flex flex-col bg-[#111622] h-[calc(100vh-3.5rem)] overflow-y-auto"
+    }
+  },
+  "core_screens_and_components": {
+    "screen_1_landing_and_auth": {
+      "path": "/login",
+      "features": [
+        "Clerk / Starr Health SSO auth gateway",
+        "Security compliance banner: IRDAI Certified / ABHA-M3 / HIPAA-Grade Adjudication Suite",
+        "Quick test demo officer logins: Senior Claims Officer, Fraud Investigator, Actuary Policy Lead"
+      ]
+    },
+    "screen_2_claims_queue": {
+      "path": "/queue",
+      "features": [
+        "Multi-facet filter bar: Status (Pending Review, STP Eligible, Fraud Suspect, Overridden, Approved, Repudiated), TAT SLA (Breached, <30m, <2h), Hospital Tier (Tier 1 Metro, Network, Non-network), Policy Product (Star Comprehensive, Young Star, MediClassic, Super Surplus)",
+        "Dense tabular layout with sortable columns, fraud risk badges (0-100 score), AI extraction confidence score, claimed amount vs estimated allowed amount",
+        "Bulk triage actions: Auto-approve STP-cleared claims, bulk assign, export IRDAI report"
+      ]
+    },
+    "screen_3_claim_detail_split_workbench": {
+      "path": "/claim/:id",
+      "features": [
+        "LEFT PANE - High-Fidelity Multi-Page Document Inspection & OCR Grounding:",
+        "- Multi-tab document switch: [Hospital Final Bill, Discharge Summary, Handwritten Prescription, Lab Reports, KYC/Aadhaar/TPA ID]",
+        "- Interactive Document Canvas with Zoom, Pan, Page Navigation (Page 1 to 24)",
+        "- Grounded Bounding Boxes: Clicking ANY extracted field or line item in the right pane highlights and scrolls to the exact coordinates on the source page (e.g. 'Room Rent ICU billed @ Rs 12,000/day on Page 3 Line 18')",
+        "- Dual-layer OCR toggle: Raw scanned medical image vs clean structured digitized OCR overlay",
+        "RIGHT PANE - Adjudication Command Center with 7 Tabbed Modules:",
+        "1. Summary & Action Bar: Prominent Approve / Override / Repudiate / Request Info with Mandatory Reason Modal (logged in Audit), Policy Cap calculations (Claimed: Rs 1,84,500 | Allowed: Rs 1,32,000 | Deductions: Rs 52,500)",
+        "2. Line-by-Line Adjudication Table: Category (Room Rent, ICU, Surgeon Fee, Consumables/Gloves/PPE, Pharmacy, Diagnostics), Billed Amount, Deductible Clause citation (Clause 3.1 Room Rent Cap @ 1% SI, Clause 4.8 Non-payable consumable list IRDAI 2026), AI Recommendation, Officer Override Toggle",
+        "3. Fraud & Anomaly Engine: Red flags breakdown (Hospital inflated billing vs CGHS benchmark, Doctor registration MCI check, Duplicate bill fingerprinting across 3 claims in Pune, Optical handwriting alteration alert)",
+        "4. Policy Rule Validator: Pre-existing Disease (PED) 36-month waiting period check, Room rent proportionate deduction calculation, 10% Co-pay rule application, Sub-limit verification (Cataract/Hernia limits)",
+        "5. Officer Grounded Copilot Chat: AI assistant grounded strictly on the 32-page docket for this specific claim. Officer can ask: 'Does discharge summary mention prior hypertension?', 'Calculate proportional deduction if room rent was 8000 instead of 5000', 'Verify surgical notes consistency with billed stent'",
+        "6. Bilingual Decision Letters (English & Hindi): Instant draft generation of Approval / Query / Repudiation letters with IRDAI clauses cited in both official English and clean formal Hindi (IRDAI mandated for Indian insureds) with Copy/Download PDF",
+        "7. SOAP Core Sync & Audit Trail: Live status sync with core insurer SOAP backend, timestamped immutable audit log of every extraction, click, override, reason, and officer stamp"
+      ]
+    },
+    "screen_4_fraud_network_graph": {
+      "path": "/fraud-network",
+      "features": [
+        "Interactive node-link relationship visualizer (Canvas/SVG force-directed graph) linking Suspicious Hospital Nodes -> Treating Doctors -> Recurrent Brokers/Agents -> Clustered Claimants with similar lab bill templates",
+        "Hospital anomaly spotlight: 'Apex Super Specialty, Thane - 42% inflated ICU charges and identical handwriting on 18 claims'",
+        "Clustering coefficient, risk radius filter, entity search"
+      ]
+    },
+    "screen_5_policy_what_if_simulator": {
+      "path": "/simulator",
+      "features": [
+        "Interactive Actuarial Sandbox: Adjust policy rule levers (e.g. increase Room Rent cap from 1% to 1.5%, lower Co-pay from 20% to 10%, change non-payable consumable allowance)",
+        "Instant real-time simulation on the last 10,000 Starr Health claims batch: Visualizes Impact on Loss Ratio, Out-of-Pocket Customer Burden, STP Rate delta, and Estimated Payout variance"
+      ]
+    },
+    "screen_6_evals_and_metrics_dashboard": {
+      "path": "/evals",
+      "features": [
+        "AI Extraction & Adjudication Precision Benchmarks: Field Extraction Accuracy (98.4%), Line-item Classification Recall (96.8%), Medical Necessity Grounding F1 (94.2%), Officer Agreement Rate (91.7%)",
+        "Operational Metrics: Average Turnaround Time (TAT) reduction from 48 hours to 4.2 minutes, Monthly volume trend (40,000 run-rate), STP percentage progression"
+      ]
+    },
+    "screen_7_audit_trail_and_admin": {
+      "path": "/audit",
+      "features": [
+        "IRDAI compliance exportable audit table with cryptographic hash, officer ID, claim ID, original field value, overridden value, justification tag, supervisor sign-off",
+        "User permissions matrix (L1 Processor, L2 Medical Referee, L3 Actuarial Chief, Fraud Vigilance Unit)"
+      ]
+    }
+  },
+  "interactive_flows_to_highlight": {
+    "multi_file_upload_simulator": {
+      "behavior": "Officers can drag & drop or click to upload new batch of PDF/TIFF/JPEG hospital files. Shows active progressive stages: [Uploading -> OCR Engine -> Handwriting Recognition -> Policy Clause Cross-Check -> Fraud Risk Scoring -> Ready for Adjudication] with live progress bars and toast alerts."
+    },
+    "bounding_box_sync": {
+      "behavior": "When hovering or clicking any line item on the right side adjudication table (e.g. 'Surgical Gloves & PPE - Non Payable Clause 4.8'), the document canvas smoothly highlights a glowing amber/blue bounding box around that specific item on Page 2 or Page 3 with animated indicator pill 'Page 2: Line 14'."
+    },
+    "override_modal_and_toast": {
+      "behavior": "When an officer clicks 'Override AI Decision', an accessible modal opens requiring: Category of Override, Clinical Justification, Supporting Clause, and Confirmation. Saving updates the Allowed Total instantly and logs to Audit Trail."
+    },
+    "bilingual_letter_preview": {
+      "behavior": "One-click toggle between English and Hindi letter drafts with pre-filled policy holder name, claim number, deduction breakdown, and grievance officer IRDAI ombudsman contacts."
+    }
+  },
+  "visual_enhancers": {
+    "textures": "Subtle dark slate micro-grid background (`bg-[linear-gradient(to_right,#161e2e15_1px,transparent_1px),linear-gradient(to_bottom,#161e2e15_1px,transparent_1px)] bg-[size:24px_24px]`)",
+    "glassmorphism": "Sticky top bars and floating toolbars use `backdrop-blur-xl bg-[#111622]/85 border border-[#25314C]/70 shadow-xl`",
+    "interactive_pills": "High-density badge status indicators with pulse dots for active SOAP sync and live queue metrics"
+  },
+  "image_assets": {
+    "hospital_document_review": {
+      "url": "https://images.pexels.com/photos/6129104/pexels-photo-6129104.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Male doctor in hospital hallway reviewing medical charts and claims documentation",
+      "usage": "Used in Claims Officer profile, Document inspection preview headers, and Audit reviewer cards"
+    },
+    "clinical_adjudication_team": {
+      "url": "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwyfHxkb2N0b3IlMjBob3NwaXRhbCUyMGRvY3VtZW50fGVufDB8fHx8MTc5ODE1NjAzOHww&ixlib=rb-4.1.0&q=85",
+      "description": "Senior doctor discussing patient charts in consultation clinic",
+      "usage": "Used in Medical Referee consultation drawer, Second Opinion modal, and Admin staff profile"
+    },
+    "clinic_consult_setting": {
+      "url": "https://images.pexels.com/photos/39192383/pexels-photo-39192383.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+      "description": "Doctor consulting patient in modern clinic setting discussing treatment options",
+      "usage": "Used in Landing page institutional credibility section, Claim story narrative, and Hospital profile modal"
+    }
+  },
+  "data_testid_conventions": {
+    "nav": {
+      "queue_tab": "nav-claims-queue-tab",
+      "workbench_tab": "nav-claim-workbench-tab",
+      "fraud_network_tab": "nav-fraud-network-tab",
+      "simulator_tab": "nav-policy-simulator-tab",
+      "evals_tab": "nav-evals-metrics-tab",
+      "audit_tab": "nav-audit-trail-tab",
+      "users_tab": "nav-users-admin-tab"
+    },
+    "workbench": {
+      "doc_page_selector": "doc-viewer-page-selector",
+      "doc_zoom_in": "doc-viewer-zoom-in-button",
+      "doc_zoom_out": "doc-viewer-zoom-out-button",
+      "doc_bounding_box": "doc-bounding-box-highlight",
+      "line_item_row": "adjudication-line-item-row",
+      "override_button": "claim-override-action-button",
+      "approve_button": "claim-approve-action-button",
+      "repudiate_button": "claim-repudiate-action-button",
+      "copilot_chat_input": "copilot-chat-query-input",
+      "copilot_chat_submit": "copilot-chat-submit-button",
+      "bilingual_toggle_hindi": "letter-language-toggle-hindi",
+      "bilingual_toggle_english": "letter-language-toggle-english",
+      "upload_button": "claims-multi-file-upload-button"
+    }
+  },
+  "instructions_to_main_agent": [
+    "1. Keep all React components as standard .js or .jsx files (DO NOT use .tsx).",
+    "2. Implement a rich, responsive multi-view single page architecture with tabs and route persistence so the user can fluidly jump between Claims Queue, Claim Adjudication Workbench, Fraud Network Graph, Policy Simulator, Evals & Benchmarks, and Audit Trail.",
+    "3. Populate the app with realistic Starr Health data: Indian hospital names (e.g. Apollo Hospitals Chennai, Manipal Hospital Bengaluru, Max Super Specialty Delhi, Ruby Hall Clinic Pune), realistic Indian currency in INR (₹), real policy names (Star Health Comprehensive Insurance, Young Star Plan, Family Health Optima), and IRDAI standard non-payable list items.",
+    "4. For the Document Viewer on the left side of the split view, render an interactive high-fidelity medical claim docket (Discharge Summary, Final Consolidated Hospital Bill, Doctor's Handwritten Prescription, Lab Pathology Report) with clearly defined coordinate bounding boxes that link directly to the right-hand adjudication table.",
+    "5. Provide mock data for at least 8 varied claims in the queue (e.g. Dengue Inpatient Fever, Laparoscopic Cholecystectomy, Acute Coronary Angioplasty, Cataract Surgery, Road Traffic Accident) with varying risk scores, STP qualifications, and fraud flags.",
+    "6. Make the Copilot Chat on the claim detail responsive and grounded: provide instant intelligent answers for common queries like 'Check room rent sub-limit', 'Is PED covered?', 'Are PPE and surgical gloves payable under IRDAI guidelines?' and custom queries.",
+    "7. Include interactive simulation controls in the Policy What-If Simulator with live reactive recalculations of loss ratios and payouts using Recharts or SVG charts.",
+    "8. Ensure all clickable buttons and critical inputs include the specified data-testid attributes.",
+    "9. Use sonner toast notifications for actions like File Upload Complete, Decision Approved, Override Logged to Audit, and SOAP Core Sync status."
+  ]
+}

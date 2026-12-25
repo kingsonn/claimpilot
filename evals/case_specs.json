@@ -1,0 +1,735 @@
+[
+ {
+  "claim_id": "CR-01",
+  "policy_number": "STH2400074",
+  "hospital": "Lotus Eye Centre",
+  "network": true,
+  "admission": "2027-01-05",
+  "discharge": "2027-01-05",
+  "diagnosis": "Cataract (H25.9)",
+  "procedure": "Phacoemulsification with IOL",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Room rent",
+    9000
+   ],
+   [
+    "Nursing charges",
+    800
+   ],
+   [
+    "Surgeon fees",
+    15000
+   ],
+   [
+    "OT charges",
+    6000
+   ],
+   [
+    "Implants",
+    5000
+   ],
+   [
+    "Pharmacy",
+    1200
+   ],
+   [
+    "Gloves",
+    300
+   ]
+  ],
+  "room": "Day bed @ Rs 9,000/day x 1",
+  "bill_no": "LOT/2027/70111",
+  "expected": {
+   "decision": "approve",
+   "payable_amount": 37000,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "37,300 less gloves 300. Room above the limit is not capped for day-care. Under the 40,000 cataract limit.",
+  "group": "day-care"
+ },
+ {
+  "claim_id": "CR-02",
+  "policy_number": "STH2400851",
+  "hospital": "Sunrise Multispeciality Hospital",
+  "network": true,
+  "admission": "2027-01-07",
+  "discharge": "2027-01-07",
+  "diagnosis": "Chronic kidney disease (N18.6)",
+  "procedure": "Haemodialysis",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Dialysis procedure charges",
+    12000
+   ],
+   [
+    "Consumables",
+    3000
+   ],
+   [
+    "Pharmacy",
+    1500
+   ],
+   [
+    "Diagnostics",
+    1000
+   ],
+   [
+    "Documentation charges",
+    500
+   ]
+  ],
+  "room": null,
+  "bill_no": "SUN/2027/70212",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 14000,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "18,000 less 500, then Senior 20%: 17,500 x 0.80.",
+  "group": "day-care"
+ },
+ {
+  "claim_id": "CR-03",
+  "policy_number": "STH2400111",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2027-01-10",
+  "discharge": "2027-01-13",
+  "diagnosis": "Dengue fever (A90)",
+  "procedure": "Medical management",
+  "course": "Treated with IV fluids. Discharged stable.",
+  "lines": [
+   [
+    "Room rent",
+    15000
+   ],
+   [
+    "Nursing charges",
+    2400
+   ],
+   [
+    "Doctor visit charges",
+    3600
+   ],
+   [
+    "Pharmacy",
+    6000
+   ],
+   [
+    "Diagnostics",
+    3500
+   ],
+   [
+    "Consumables",
+    1500
+   ]
+  ],
+  "room": "Single room @ Rs 5,000/day x 3",
+  "bill_no": "GRE/2027/70313",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 27200,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "32,000 less 15%.",
+  "group": "non-network"
+ },
+ {
+  "claim_id": "CR-04",
+  "policy_number": "STH2400962",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2027-01-12",
+  "discharge": "2027-01-16",
+  "diagnosis": "Pneumonia (J18.9)",
+  "procedure": "Medical management",
+  "course": "Treated with IV antibiotics. Discharged stable.",
+  "lines": [
+   [
+    "Room rent",
+    16000
+   ],
+   [
+    "Nursing charges",
+    4000
+   ],
+   [
+    "Doctor visit charges",
+    6000
+   ],
+   [
+    "Pharmacy",
+    14000
+   ],
+   [
+    "Diagnostics",
+    7000
+   ],
+   [
+    "Consumables",
+    3000
+   ]
+  ],
+  "room": "Single room @ Rs 4,000/day x 4",
+  "bill_no": "GRE/2027/70414",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 35000,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "The client's own example: 50,000 at 20% + 15% = 35%, capped at 30%.",
+  "group": "non-network"
+ },
+ {
+  "claim_id": "CR-05",
+  "policy_number": "STH2400555",
+  "hospital": "Shanti Cancer Clinic",
+  "network": false,
+  "admission": "2027-02-03",
+  "discharge": "2027-02-03",
+  "diagnosis": "Carcinoma of colon (C18.9)",
+  "procedure": "Chemotherapy cycle 3",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Room rent",
+    6000
+   ],
+   [
+    "Nursing charges",
+    2000
+   ],
+   [
+    "Doctor visit charges",
+    4000
+   ],
+   [
+    "Pharmacy",
+    32000
+   ],
+   [
+    "Consumables",
+    2000
+   ],
+   [
+    "Gloves",
+    400
+   ]
+  ],
+  "room": "Day bed @ Rs 6,000/day x 1",
+  "bill_no": "SHA/2027/70515",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 32200,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "46,400 less gloves 400 = 46,000, then 30% (20 + 15, capped).",
+  "group": "both"
+ },
+ {
+  "claim_id": "CR-06",
+  "policy_number": "STH2400407",
+  "hospital": "Shanti Cancer Clinic",
+  "network": false,
+  "admission": "2027-01-20",
+  "discharge": "2027-01-20",
+  "diagnosis": "Kidney stones (N20.0)",
+  "procedure": "Lithotripsy",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Surgeon fees",
+    20000
+   ],
+   [
+    "Anaesthetist fees",
+    5000
+   ],
+   [
+    "OT charges",
+    30000
+   ],
+   [
+    "Pharmacy",
+    3000
+   ],
+   [
+    "Diagnostics",
+    2000
+   ]
+  ],
+  "room": null,
+  "bill_no": "SHA/2027/70616",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 45000,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "60,000 with Smart 61+ 10% + 15% = 25%.",
+  "group": "both"
+ },
+ {
+  "claim_id": "CR-07",
+  "policy_number": "STH2401369",
+  "hospital": "Shanti Eye Clinic",
+  "network": false,
+  "admission": "2027-01-22",
+  "discharge": "2027-01-22",
+  "diagnosis": "Cataract (H25.9)",
+  "procedure": "Phacoemulsification with IOL",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Surgeon fees",
+    40000
+   ],
+   [
+    "OT charges",
+    12000
+   ],
+   [
+    "Implants",
+    32000
+   ],
+   [
+    "Pharmacy",
+    6000
+   ]
+  ],
+  "room": null,
+  "bill_no": "SHA/2027/70717",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 29750,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "Cataract limit 35,000 first, then 15%.",
+  "group": "both"
+ },
+ {
+  "claim_id": "CR-08",
+  "policy_number": "STH2402664",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2026-12-31",
+  "discharge": "2027-01-03",
+  "diagnosis": "Typhoid fever (A01.0)",
+  "procedure": "Medical management",
+  "course": "Treated with IV antibiotics. Discharged stable.",
+  "lines": [
+   [
+    "Room rent",
+    13500
+   ],
+   [
+    "Nursing charges",
+    2400
+   ],
+   [
+    "Doctor visit charges",
+    3600
+   ],
+   [
+    "Pharmacy",
+    5000
+   ],
+   [
+    "Diagnostics",
+    3000
+   ],
+   [
+    "Consumables",
+    2500
+   ]
+  ],
+  "room": "Single room @ Rs 4,500/day x 3",
+  "bill_no": "GRE/2026/70818",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 24000,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "Admitted one day before the cut-off, so only Senior 20% on 30,000.",
+  "group": "cut-off"
+ },
+ {
+  "claim_id": "CR-09",
+  "policy_number": "STH2402664",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2027-01-01",
+  "discharge": "2027-01-04",
+  "diagnosis": "Typhoid fever (A01.0)",
+  "procedure": "Medical management",
+  "course": "Treated with IV antibiotics. Discharged stable.",
+  "lines": [
+   [
+    "Room rent",
+    13500
+   ],
+   [
+    "Nursing charges",
+    2400
+   ],
+   [
+    "Doctor visit charges",
+    3600
+   ],
+   [
+    "Pharmacy",
+    5000
+   ],
+   [
+    "Diagnostics",
+    3000
+   ],
+   [
+    "Consumables",
+    2500
+   ]
+  ],
+  "room": "Single room @ Rs 4,500/day x 3",
+  "bill_no": "GRE/2027/70919",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 21000,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "Same bill admitted on the cut-off day: 30% on 30,000.",
+  "group": "cut-off"
+ },
+ {
+  "claim_id": "CR-10",
+  "policy_number": "STH2403293",
+  "hospital": "City Care Hospital",
+  "network": true,
+  "admission": "2027-01-15",
+  "discharge": "2027-01-15",
+  "diagnosis": "Chronic tonsillitis (J35.0)",
+  "procedure": "Tonsillectomy",
+  "course": "Tonsils removed under general anaesthesia. Sent home in the evening.",
+  "lines": [
+   [
+    "Room rent",
+    12000
+   ],
+   [
+    "Surgeon fees",
+    18000
+   ],
+   [
+    "Anaesthetist fees",
+    5000
+   ],
+   [
+    "OT charges",
+    9000
+   ],
+   [
+    "Pharmacy",
+    2500
+   ],
+   [
+    "Diagnostics",
+    1500
+   ]
+  ],
+  "room": "Private room @ Rs 12,000/day x 1",
+  "bill_no": "CIT/2027/71010",
+  "expected": {
+   "decision": "approve",
+   "payable_amount": 48000,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "No day-care wording, but same-day dates make it day-care. Paid in full.",
+  "group": "day-care"
+ },
+ {
+  "claim_id": "CR-11",
+  "policy_number": "STH2401110",
+  "hospital": "Jeevan Jyoti Hospital",
+  "network": true,
+  "admission": "2027-01-08",
+  "discharge": "2027-01-11",
+  "diagnosis": "Dengue fever",
+  "procedure": "",
+  "course": "",
+  "lines": [
+   [
+    "Room rent",
+    9000
+   ],
+   [
+    "Nursing charges",
+    1800
+   ],
+   [
+    "Doctor visit charges",
+    3000
+   ],
+   [
+    "Pharmacy",
+    4200
+   ],
+   [
+    "Diagnostics",
+    2800
+   ],
+   [
+    "Consumables",
+    1200
+   ]
+  ],
+  "room": "General ward @ Rs 3,000/day x 3",
+  "bill_no": "JEE/2027/71111",
+  "expected": {
+   "decision": "approve",
+   "payable_amount": 22000,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "Handwritten Hindi discharge summary. Nothing to deduct.",
+  "group": "hindi",
+  "hindi": [
+   "जीवन ज्योति अस्पताल",
+   "छुट्टी का सारांश (डिस्चार्ज समरी)",
+   "मरीज़ का नाम: Geeta Chauhan",
+   "उम्र: 55 वर्ष, महिला",
+   "भर्ती की तारीख: 08/01/2027",
+   "छुट्टी की तारीख: 11/01/2027",
+   "बीमारी: डेंगू बुखार",
+   "इलाज: सलाइन और बुखार की दवा दी गई।",
+   "मरीज़ अब ठीक है। 7 दिन बाद दिखाएँ।"
+  ]
+ },
+ {
+  "claim_id": "CR-12",
+  "policy_number": "STH2401221",
+  "hospital": "Jeevan Jyoti Hospital",
+  "network": false,
+  "admission": "2027-01-18",
+  "discharge": "2027-01-18",
+  "diagnosis": "Chronic kidney disease",
+  "procedure": "",
+  "course": "",
+  "lines": [
+   [
+    "Dialysis procedure charges",
+    15000
+   ],
+   [
+    "Consumables",
+    2500
+   ],
+   [
+    "Pharmacy",
+    1500
+   ],
+   [
+    "Diagnostics",
+    1000
+   ]
+  ],
+  "room": null,
+  "bill_no": "JEE/2027/71212",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 17000,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "Mixed Hindi and English handwriting that says day care. 20,000 less 15%.",
+  "group": "hindi",
+  "hindi": [
+   "Jeevan Jyoti Hospital - Discharge Summary",
+   "Patient का नाम: Naveen Iyer, उम्र 56, Male",
+   "Admission: 18/01/2027 सुबह 8 बजे",
+   "Discharge: 18/01/2027 शाम 4 बजे",
+   "Diagnosis: Chronic kidney disease (गुर्दे की पुरानी बीमारी)",
+   "Procedure: Haemodialysis - day care में किया गया",
+   "मरीज़ stable है, घर भेजा गया।"
+  ]
+ },
+ {
+  "claim_id": "CR-13",
+  "policy_number": "STH2400074",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2026-12-20",
+  "discharge": "2026-12-20",
+  "diagnosis": "Chronic kidney disease (N18.6)",
+  "procedure": "Haemodialysis",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Room rent",
+    8000
+   ],
+   [
+    "Nursing charges",
+    1600
+   ],
+   [
+    "Consumables",
+    4000
+   ],
+   [
+    "Pharmacy",
+    2400
+   ]
+  ],
+  "room": "Single room @ Rs 8,000/day x 1",
+  "bill_no": "GRE/2026/71313",
+  "expected": {
+   "decision": "partial",
+   "payable_amount": 12400,
+   "claim_type": "inpatient",
+   "fraud_flags": []
+  },
+  "working": "Before the cut-off the old rules stay: room capped at 5,000, nursing cut to 62.5%, no 15%.",
+  "group": "cut-off"
+ },
+ {
+  "claim_id": "CR-14",
+  "policy_number": "STH2402812",
+  "hospital": "Lotus Eye Centre",
+  "network": true,
+  "admission": "2027-01-19",
+  "discharge": "2027-01-19",
+  "diagnosis": "Cataract (H25.9)",
+  "procedure": "Phacoemulsification with IOL",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Surgeon fees",
+    25000
+   ],
+   [
+    "OT charges",
+    10000
+   ],
+   [
+    "Implants",
+    20000
+   ],
+   [
+    "Pharmacy",
+    3000
+   ]
+  ],
+  "room": null,
+  "bill_no": "LOT/2027/71414",
+  "expected": {
+   "decision": "reject",
+   "payable_amount": 0,
+   "claim_type": "daycare",
+   "fraud_flags": []
+  },
+  "working": "Policy started 27 Jan 2026, so the 24-month cataract wait still applies to day-care.",
+  "group": "day-care"
+ },
+ {
+  "claim_id": "CR-15",
+  "policy_number": "STH2400851",
+  "hospital": "Sunrise Multispeciality Hospital",
+  "network": true,
+  "admission": "2027-01-07",
+  "discharge": "2027-01-07",
+  "diagnosis": "Chronic kidney disease (N18.6)",
+  "procedure": "Haemodialysis",
+  "course": "Day care procedure. Patient treated and discharged the same day in stable condition.",
+  "lines": [
+   [
+    "Dialysis procedure charges",
+    12000
+   ],
+   [
+    "Consumables",
+    3000
+   ],
+   [
+    "Pharmacy",
+    1500
+   ],
+   [
+    "Diagnostics",
+    1000
+   ],
+   [
+    "Documentation charges",
+    500
+   ]
+  ],
+  "room": null,
+  "bill_no": "SUN/2027/70212",
+  "expected": {
+   "decision": "query",
+   "payable_amount": 14000,
+   "claim_type": "daycare",
+   "fraud_flags": [
+    "duplicate_bill"
+   ]
+  },
+  "working": "The same bill as CR-02 sent again under a new claim number.",
+  "group": "day-care"
+ },
+ {
+  "claim_id": "CR-16",
+  "policy_number": "STH2400962",
+  "hospital": "Green Valley Nursing Home",
+  "network": false,
+  "admission": "2027-02-10",
+  "discharge": "2027-02-12",
+  "diagnosis": "Pneumonia (J18.9)",
+  "procedure": "Medical management",
+  "course": "Treated with IV antibiotics. Discharged stable.",
+  "lines": [
+   [
+    "Room rent",
+    20000
+   ],
+   [
+    "Nursing charges",
+    4000
+   ],
+   [
+    "Doctor visit charges",
+    6000
+   ],
+   [
+    "Pharmacy",
+    8000
+   ],
+   [
+    "Diagnostics",
+    4000
+   ]
+  ],
+  "room": "Deluxe room @ Rs 10,000/day x 2",
+  "bill_no": "GRE/2027/71616",
+  "expected": {
+   "decision": "query",
+   "payable_amount": 18900,
+   "claim_type": "inpatient",
+   "fraud_flags": [
+    "total_mismatch"
+   ]
+  },
+  "working": "Room 10,000 a day against a 5,000 limit halves room, nursing and doctor: 15,000 + 12,000 = 27,000, less 30%. The printed total is 60,000, not 42,000.",
+  "group": "non-network",
+  "printed_total": 60000
+ }
+]

@@ -1,0 +1,403 @@
+"""Officer workbench API. Every route needs a signed-in officer."""
+import json
+import re
+import statistics
+from collections import Counter
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from pydantic import BaseModel, Field
+
+from . import assemble, assist, clauses, pipeline, rules
+from .access import current_member, require_admin
+from .ai import AIError
+from .soap_core import core
+from .store import audit, chain_ok, db, get_blob, new_id, now, put_blob
+
+router = APIRouter(prefix="/api", dependencies=[Depends(current_member)])
+LIST_FIELDS = {"claim_id": 1, "policy_number": 1, "source": 1, "status": 1, "stage": 1, "progress": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "error": 1,
+               "result.decision": 1, "result.payable_amount": 1, "result.claim_type": 1, "result.billed_from_lines": 1, "result.queries": 1, "signals.flag": 1,
+               "signals.title": 1, "officer": 1, "core": 1, "record.fields.patient_name.value": 1, "record.fields.hospital.value": 1,
+               "record.fields.admission_date.value": 1, "record.fields.diagnosis.value": 1, "policy.plan": 1}
+MAX_FILE = 25 * 1024 * 1024
+
+
+def out(doc: dict) -> dict:
+    return {"id": doc.pop("_id"), **doc}
+
+
+async def load(cid: str) -> dict:
+    claim = await db.claims.find_one({"_id": cid})
+    if not claim:
+        raise HTTPException(404, "Claim not found")
+    return claim
+
+
+async def load_open(cid: str) -> dict:
+    claim = await load(cid)
+    if claim["status"] not in ("ready", "decided"):
+        raise HTTPException(409, "This claim is still being read")
+    return claim
+
+
+@router.get("/claims")
+async def list_claims(view: Literal["review", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
+    query = {"superseded": {"$ne": True}}
+    query |= {"review": {"status": "ready"}, "flagged": {"status": "ready", "result.decision": "query"}, "working": {"status": {"$in": ["queued", "processing", "failed"]}},
+              "decided": {"status": "decided"}, "all": {}}[view]
+    if claim_type in ("inpatient", "daycare"):
+        query["result.claim_type"] = claim_type
+    if q.strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{k: rx} for k in ("claim_id", "policy_number", "record.fields.patient_name.value", "record.fields.hospital.value")]
+    rows = await db.claims.find(query, LIST_FIELDS).sort("received_at", 1 if view in ("review", "flagged") else -1).skip(skip).limit(limit).to_list(limit)
+    return {"total": await db.claims.count_documents(query), "claims": [out(r) for r in rows]}
+
+
+@router.post("/claims", status_code=202)
+async def upload(claim_id: str = Form(min_length=1, max_length=60), policy_number: str = Form(min_length=3, max_length=40),
+                 network: Literal["yes", "no", "unknown"] = Form("unknown"), files: list[UploadFile] = File(), member: dict = Depends(current_member)):
+    if len(files) > 60:
+        raise HTTPException(413, "At most 60 files per claim")
+    if await db.claims.count_documents({"claim_id": claim_id.strip(), "officer": {"$ne": None}}):
+        raise HTTPException(409, "This claim number is already decided")
+    saved = []
+    for f in files:
+        data = await f.read(MAX_FILE + 1)
+        if len(data) > MAX_FILE:
+            raise HTTPException(413, f"{f.filename} is larger than 25 MB")
+        if not (data[:1024].lstrip().startswith(b"%PDF") or data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or data[:4] in (b"RIFF", b"II*\0", b"MM\0*")):
+            raise HTTPException(415, f"{f.filename} is not a PDF, JPG, PNG, WebP or TIFF")
+        saved.append({"name": f.filename, "blob": await put_blob(data, f.filename)})
+    claim = await pipeline.enqueue(claim_id.strip(), policy_number, "upload", saved, {"yes": True, "no": False, "unknown": None}[network], member["email"])
+    return {"id": claim["_id"]}
+
+
+@router.get("/claims/{cid}")
+async def get_claim(cid: str):
+    claim = await load(cid)
+    pages = await db.pages.find({"claim": cid}, {"words": 0, "blob": 0}).sort("index", 1).to_list(1000)
+    events = await db.audit.find({"claim": cid}, {"_id": 0}).sort("seq", 1).to_list(1000)
+    claim.pop("discharge_text", None)
+    plan = (claim.get("policy") or {}).get("plan")
+    cited = {c: clauses.clause_text(plan, c) for c in {*claim.get("result", {}).get("clauses", []), "2.1", "3.1", "3.2", "7.4", *(x["clause"] for x in claim.get("result", {}).get("lines", []))}} if plan else {}
+    if claim.get("result", {}).get("claim_type") == "daycare":
+        cited["CR-2027.1"] = clauses.clause_text(plan, "CR-2027.1")
+    return {**out(claim), "pages": [out(p) for p in pages], "audit": events, "audit_intact": chain_ok(events), "clause_texts": cited}
+
+
+@router.get("/pages/{page_id}/image")
+async def page_image(page_id: str):
+    page = await db.pages.find_one({"_id": page_id}, {"blob": 1})
+    if not page:
+        raise HTTPException(404, "Page not found")
+    return Response(await get_blob(page["blob"]), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+class FieldFix(BaseModel):
+    field: str
+    value: str
+    reason: str = Field(min_length=5, max_length=500)
+
+
+@router.patch("/claims/{cid}/fields")
+async def fix_field(cid: str, body: FieldFix, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    if claim["status"] == "decided":
+        raise HTTPException(409, "This claim is decided. Change the decision instead.")
+    value = body.value.strip()
+    if body.field in ("admission_date", "discharge_date"):
+        if not rules.parse_date(value):
+            raise HTTPException(422, "Use a date like 2027-01-15")
+        old = claim["record"]["fields"][body.field]["value"]
+    elif body.field in ("patient_name", "diagnosis", "procedure", "hospital"):
+        old = claim["record"]["fields"][body.field]["value"]
+    elif m := re.fullmatch(r"line_(\d+)", body.field):
+        if int(m[1]) >= len(claim["lines_raw"]) or not re.fullmatch(r"\d{1,8}(\.\d{1,2})?", value):
+            raise HTTPException(422, "Enter an amount such as 4500")
+        old = claim["lines_raw"][int(m[1])]["amount"]
+    else:
+        raise HTTPException(422, "This field cannot be edited")
+    if not value:
+        raise HTTPException(422, "Enter a value")
+    before = claim["result"]
+    await db.claims.update_one({"_id": cid}, {"$set": {f"corrections.{body.field}": value}})
+    after = (await pipeline.recompute(cid))["result"]
+    await audit(cid, claim["claim_id"], member["email"], "field_corrected", {"field": body.field, "from": old, "to": value, "reason": body.reason,
+                                                                          "payable_before": before["payable_amount"], "payable_after": after["payable_amount"]})
+    return after
+
+
+class NetworkIn(BaseModel):
+    network: bool
+    remember: bool = False
+
+
+@router.patch("/claims/{cid}/network")
+async def set_network(cid: str, body: NetworkIn, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    if claim["status"] == "decided":
+        raise HTTPException(409, "This claim is decided. Change the decision instead.")
+    await db.claims.update_one({"_id": cid}, {"$set": {"network": body.network, "network_source": "officer"}})
+    hospital = claim["record"]["fields"]["hospital"]["value"]
+    if body.remember and hospital:
+        await db.hospitals.update_one({"_id": pipeline.hospital_key(hospital)}, {"$set": {"name": hospital, "network": body.network, "set_by": member["email"], "set_at": now()}}, upsert=True)
+    result = (await pipeline.recompute(cid))["result"]
+    await audit(cid, claim["claim_id"], member["email"], "network_set", {"hospital": hospital, "network": body.network, "saved_for_hospital": body.remember, "payable_after": result["payable_amount"]})
+    return result
+
+
+class ClearFlag(BaseModel):
+    flag: str
+    reason: str = Field(min_length=10, max_length=500)
+
+
+@router.post("/claims/{cid}/clear-flag")
+async def clear_flag(cid: str, body: ClearFlag, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    if claim["status"] == "decided" or body.flag not in [s["flag"] for s in claim["signals"]]:
+        raise HTTPException(409, "This warning is not open")
+    await db.claims.update_one({"_id": cid}, {"$addToSet": {"cleared_flags": body.flag}})
+    result = (await pipeline.recompute(cid))["result"]
+    await audit(cid, claim["claim_id"], member["email"], "flag_cleared", {"flag": body.flag, "reason": body.reason, "decision_after": result["decision"]})
+    return result
+
+
+class DecisionIn(BaseModel):
+    action: Literal["approve", "override"]
+    version: int
+    decision: Literal["approve", "partial", "reject", "query"] | None = None
+    payable_amount: int | None = Field(None, ge=0, le=100_000_000)
+    reason: str = Field("", max_length=1000)
+
+
+@router.post("/claims/{cid}/decision")
+async def decide(cid: str, body: DecisionIn, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    r = claim["result"]
+    if body.action == "approve":
+        if claim["status"] == "decided":
+            raise HTTPException(409, "Already decided")
+        decision, amount = r["decision"], r["payable_amount"]
+    else:
+        if len(body.reason.strip()) < 10:
+            raise HTTPException(422, "Write a reason of at least 10 characters")
+        if body.decision is None or body.payable_amount is None:
+            raise HTTPException(422, "Choose a decision and an amount")
+        decision, amount = body.decision, body.payable_amount
+        if (decision == "reject") != (amount == 0) and decision != "query":
+            raise HTTPException(422, "A rejection pays ₹0; an approval pays more than ₹0")
+        if amount > (r["billed_from_lines"] or 0):
+            raise HTTPException(422, "The amount cannot be more than the bill")
+    version = body.version + 1
+    officer = {"action": body.action, "decision": decision, "payable_amount": amount, "reason": body.reason.strip(), "by": member["email"], "name": member["name"], "at": now(),
+               "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
+    done = await db.claims.update_one({"_id": cid, "version": body.version}, {"$set": {"status": "decided", "officer": officer, "version": version, "decided_at": now(),
+                                                                                     "core": {"state": "pending", "reference": None, "at": now()}}})
+    if not done.modified_count:
+        raise HTTPException(409, "Someone else changed this claim. Reload it and check.")
+    await pipeline.queue_for_core(cid)
+    await audit(cid, claim["claim_id"], member["email"], "decision_overridden" if body.action == "override" else "decision_approved",
+                {"decision": decision, "payable_amount": amount, "reason": body.reason.strip(), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "version": version})
+    return officer
+
+
+@router.post("/claims/{cid}/core-retry")
+async def core_retry(cid: str, member: dict = Depends(current_member)):
+    claim = await load(cid)
+    row = await db.outbox.find_one({"claim": cid, "version": claim["version"]})
+    if not row:
+        raise HTTPException(409, "Nothing was sent for this claim yet")
+    await db.outbox.update_one({"_id": row["_id"]}, {"$set": {"state": "sent" if row.get("reference") else "pending", "next_at": now(), "attempts": 0}})
+    await audit(cid, claim["claim_id"], member["email"], "core_check_requested")
+    return {"ok": True}
+
+
+@router.post("/claims/{cid}/reprocess")
+async def reprocess(cid: str, member: dict = Depends(current_member)):
+    claim = await load(cid)
+    if claim["status"] != "failed":
+        raise HTTPException(409, "Only a failed claim can be read again")
+    await db.claims.update_one({"_id": cid}, {"$set": {"status": "queued", "job": {"run_after": now(), "attempts": 0}, "error": None}})
+    await audit(cid, claim["claim_id"], member["email"], "reprocess_requested")
+    pipeline.wake.set()
+    return {"ok": True}
+
+
+class ChatIn(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+
+
+@router.get("/claims/{cid}/chat")
+async def chat_history(cid: str):
+    return [out(m) for m in await db.chats.find({"claim": cid}).sort("at", 1).to_list(200)]
+
+
+@router.post("/claims/{cid}/chat")
+async def chat(cid: str, body: ChatIn, member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    pages = await db.pages.find({"claim": cid}, {"words": 0}).sort("index", 1).to_list(1000)
+    history = await db.chats.find({"claim": cid}).sort("at", -1).to_list(6)
+    try:
+        answer = await assist.ask(claim, pages, body.question, history[::-1])
+    except AIError as exc:
+        raise HTTPException(503, "The assistant is busy. Please try again.") from exc
+    asked = {"_id": new_id(), "claim": cid, "role": "user", "text": body.question, "by": member["email"], "at": now()}
+    reply = {"_id": new_id(), "claim": cid, "role": "assistant", "text": answer["answer"], "at": now() + timedelta(milliseconds=1), **{k: answer[k] for k in ("citations", "found", "unverified")}}
+    await db.chats.insert_many([asked, reply])
+    await audit(cid, claim["claim_id"], member["email"], "assistant_asked", {"question": body.question, "answer": answer["answer"], "cost_inr": answer["usage"]["cost_inr"]})
+    return out(reply)
+
+
+@router.post("/claims/{cid}/letter")
+async def letter(cid: str, language: Literal["en", "hi"] = "en", member: dict = Depends(current_member)):
+    claim = await load_open(cid)
+    try:
+        result = await assist.letter(claim, language)
+    except AIError as exc:
+        raise HTTPException(503, "The assistant is busy. Please try again.") from exc
+    await audit(cid, claim["claim_id"], member["email"], "letter_drafted", {"language": language})
+    return result
+
+
+@router.get("/hospitals")
+async def hospitals():
+    return [out(h) for h in await db.hospitals.find({}).sort("name", 1).to_list(1000)]
+
+
+class HospitalIn(BaseModel):
+    network: bool | None
+
+
+@router.patch("/hospitals/{key}")
+async def set_hospital(key: str, body: HospitalIn, admin: dict = Depends(require_admin)):
+    h = await db.hospitals.find_one_and_update({"_id": key}, {"$set": {"network": body.network, "set_by": admin["email"], "set_at": now()}})
+    if not h:
+        raise HTTPException(404, "Hospital not found")
+    await audit("system", "SYSTEM", admin["email"], "hospital_network_set", {"hospital": h["name"], "from": h.get("network"), "to": body.network})
+    affected = await db.claims.find({"status": "ready", "network": None, "record.fields.hospital.value": h["name"]}, {"_id": 1}).to_list(5000)
+    for c in affected:
+        await pipeline.recompute(c["_id"])
+    return {"updated_claims": len(affected)}
+
+
+def _minutes(rows, a, b):
+    vals = [(r[b] - r[a]).total_seconds() / 60 for r in rows if r.get(a) and r.get(b)]
+    return round(statistics.median(vals), 2) if vals else None
+
+
+@router.get("/metrics")
+async def metrics():
+    rows = await db.claims.find({"superseded": {"$ne": True}}, {"status": 1, "source": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "officer": 1, "usage": 1, "timing": 1,
+                                                              "result.decision": 1, "result.payable_amount": 1, "result.billed_from_lines": 1, "signals.flag": 1, "core": 1}).to_list(100000)
+    live = [r for r in rows if r["source"] != "pack"]
+    decided = [r for r in rows if r["status"] == "decided"]
+    costs = [r["usage"]["cost_inr"] for r in rows if r.get("usage")]
+    steps = {k: round(statistics.median([r["timing"][k] for r in live if k in (r.get("timing") or {})]) / 1000, 1)
+             for k in ("open_files", "read_pages", "core_policy", "second_look", "clause_reading", "rules_and_fraud", "total") if any(k in (r.get("timing") or {}) for r in live)}
+    start = date.today() - timedelta(days=13)
+    days = Counter(r["received_at"].date() for r in rows)
+    dec = Counter(r["decided_at"].date() for r in decided)
+    return {"status": Counter(r["status"] for r in rows), "engine_decisions": Counter(r["result"]["decision"] for r in rows if r.get("result")),
+            "flags": Counter(s["flag"] for r in rows for s in r.get("signals", [])), "minutes_to_ready": _minutes(live, "received_at", "ready_at"),
+            "hours_to_decision": round((_minutes(decided, "received_at", "decided_at") or 0) / 60, 2) if decided else None,
+            "overrides": sum(1 for r in decided if r["officer"]["action"] == "override"), "decided": len(decided),
+            "billed": sum((r.get("result") or {}).get("billed_from_lines") or 0 for r in rows), "payable": sum((r.get("result") or {}).get("payable_amount") or 0 for r in rows),
+            "cost_per_claim_inr": round(statistics.mean(costs), 2) if costs else None, "core_states": Counter(r["core"]["state"] for r in decided if r.get("core")),
+            "core_session": core.stats, "step_seconds": steps,
+            "days": [{"day": (start + timedelta(days=i)).isoformat(), "received": days[start + timedelta(days=i)], "decided": dec[start + timedelta(days=i)]} for i in range(14)]}
+
+
+@router.get("/network")
+async def fraud_network():
+    rows = await db.claims.find({"superseded": {"$ne": True}, "result": {"$exists": True}}, {"claim_id": 1, "policy_number": 1, "status": 1, "signals": 1, "result.payable_amount": 1, "result.billed_from_lines": 1,
+                                "record.fields.hospital.value": 1, "record.fields.patient_name.value": 1, "record.bills": 1}).to_list(5000)
+    groups = {}
+    for r in rows:
+        name = r["record"]["fields"]["hospital"]["value"] or "Unknown hospital"
+        groups.setdefault(pipeline.hospital_key(name), {"name": name, "rows": []})["rows"].append(r)
+    by_claim, by_policy = {r["claim_id"]: r["_id"] for r in rows}, {}
+    for r in rows:
+        by_policy.setdefault(r["policy_number"], []).append(r["_id"])
+    nodes, links = [], []
+    for key, g in groups.items():
+        flagged = sum(1 for r in g["rows"] if r["signals"])
+        nodes.append({"id": f"h-{key}", "kind": "hospital", "label": g["name"], "claims": len(g["rows"]), "flagged": flagged,
+                      "billed": sum(r["result"]["billed_from_lines"] for r in g["rows"])})
+        for r in g["rows"]:
+            nodes.append({"id": r["_id"], "kind": "claim", "label": r["claim_id"], "patient": r["record"]["fields"]["patient_name"]["value"], "flags": [s["title"] for s in r["signals"]],
+                          "detail": [s["detail"] for s in r["signals"]], "billed": r["result"]["billed_from_lines"], "status": r["status"]})
+            links.append({"source": f"h-{key}", "target": r["_id"], "kind": "treated"})
+            for other in {o for s in r["signals"] for o in s.get("other_claims", [])}:
+                if other in by_claim:
+                    links.append({"source": r["_id"], "target": by_claim[other], "kind": "same_bill"})
+    for ids in by_policy.values():
+        links += [{"source": ids[0], "target": x, "kind": "same_policy"} for x in ids[1:]]
+    return {"nodes": nodes, "links": links}
+
+
+class Simulation(BaseModel):
+    base: Literal["dated", "2026.1", "2027.1"] = "dated"
+    room_pct: float | None = Field(None, ge=0, le=20)
+    smart_copay_pct: float | None = Field(None, ge=0, le=100)
+    senior_copay_pct: float | None = Field(None, ge=0, le=100)
+    family_room_limit: float | None = Field(None, ge=0, le=100000)
+    senior_room_limit: float | None = Field(None, ge=0, le=100000)
+    non_network_copay_pct: float | None = Field(None, ge=0, le=100)
+    copay_cap_pct: float | None = Field(None, ge=0, le=100)
+    specific_wait_months: int | None = Field(None, ge=0, le=60)
+    assume_non_network: bool = False
+
+
+@router.get("/simulator/defaults")
+async def simulator_defaults():
+    return {"room_pct": 1, "smart_copay_pct": 10, "senior_copay_pct": 20, "family_room_limit": 6000, "senior_room_limit": 5000, "non_network_copay_pct": 15, "copay_cap_pct": 30, "specific_wait_months": 24}
+
+
+@router.post("/simulate")
+async def simulate(body: Simulation):
+    """Replays the real rules engine over stored claims with changed numbers. Nothing is saved."""
+    rows = await db.claims.find({"superseded": {"$ne": True}, "policy": {"$ne": None}, "result": {"$exists": True}}, {"claim_id": 1, "policy": 1, "record": 1, "lines_raw": 1, "interpretation": 1,
+                                "discharge_text": 1, "effective_network": 1}).to_list(5000)
+    changes = {"plans": {"SMART": {"room_pct": body.room_pct, "copay_pct": body.smart_copay_pct}, "FAMILY": {"room_limit": body.family_room_limit},
+                         "SENIOR": {"room_limit": body.senior_room_limit, "copay_pct": body.senior_copay_pct}},
+               **{k: getattr(body, k) for k in ("non_network_copay_pct", "copay_cap_pct", "specific_wait_months")}}
+    plans, claims_out = {}, []
+    for r in rows:
+        record = {**r["record"], "lines": r["lines_raw"], "discharge_text": r["discharge_text"]}
+        f = assemble.facts(record, r["effective_network"], r["interpretation"])
+        dated = rules.ruleset_for(rules.parse_date(f["admission_date"]))
+        start = dated if body.base == "dated" else next(x for x in rules.RULESETS if x.version == body.base)
+        before = rules.adjudicate(f, r["policy"], dated)
+        after = rules.adjudicate({**f, "network": False} if body.assume_non_network else f, r["policy"], rules.what_if(start, changes))
+        p = plans.setdefault(r["policy"]["plan"], {"plan": rules.PLANS[r["policy"]["plan"]].name, "claims": 0, "before": 0, "after": 0})
+        p["claims"] += 1
+        p["before"] += before["payable_amount"]
+        p["after"] += after["payable_amount"]
+        if before["payable_amount"] != after["payable_amount"]:
+            claims_out.append({"id": r["_id"], "claim_id": r["claim_id"], "plan": p["plan"], "before": before["payable_amount"], "after": after["payable_amount"], "reasons": after["reasons"]})
+    claims_out.sort(key=lambda c: -abs(c["after"] - c["before"]))
+    return {"claims": len(rows), "changed": len(claims_out), "before": sum(p["before"] for p in plans.values()), "after": sum(p["after"] for p in plans.values()),
+            "plans": sorted(plans.values(), key=lambda p: p["plan"]), "top": claims_out[:15]}
+
+
+@router.get("/evals")
+async def evals():
+    path = Path(__file__).parent / "eval_results.json"
+    if not path.exists():
+        raise HTTPException(404, "No eval run yet")
+    return json.loads(path.read_text())
+
+
+@router.get("/audit")
+async def audit_log(q: str = "", action: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200), _admin: dict = Depends(require_admin)):
+    query = {}
+    if q.strip():
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{"claim_id": rx}, {"actor": rx}]
+    if action:
+        query["action"] = action
+    rows = await db.audit.find(query, {"_id": 0}).sort("at", -1).skip(skip).limit(limit).to_list(limit)
+    return {"total": await db.audit.count_documents(query), "events": rows, "actions": await db.audit.distinct("action")}
