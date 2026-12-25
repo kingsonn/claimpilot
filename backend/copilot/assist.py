@@ -61,6 +61,11 @@ WORDS = {
 }
 
 
+# Never tells a claimant about another claim or hints at fraud.
+ASK_FOR = {"duplicate_bill": "Please send the original hospital bill and the payment receipt.", "impossible_dates": "The dates on the papers do not fit together. Please send a corrected copy from the hospital.",
+           "total_mismatch": "The bill total does not match its items. Please send a corrected bill from the hospital.", "name_age_mismatch": "The name or age is not the same on all papers. Please send corrected papers and the member ID."}
+
+
 def _numbers(text: str) -> set[str]:
     text = text.translate(str.maketrans("०१२३४५६७८९", "0123456789"))
     return {n.replace(",", "") for n in re.findall(r"\d[\d,]*(?:\.\d+)?", text)}
@@ -72,7 +77,7 @@ async def letter(claim: dict, language: str) -> dict:
     w = WORDS[language]
     reasons = [final["reason"]] if final and final["action"] == "override" else [x for x in r["reasons"] if "7.4" not in x] + r["queries"]
     if decision == "query":
-        reasons = [s["detail"] for s in claim["signals"]] + r["queries"] or reasons
+        reasons = [ASK_FOR[s["flag"]] for s in claim["signals"]] + r["queries"] or reasons
     prompt = (f"Explain this health claim outcome to the patient in {'simple, polite Hindi (Devanagari)' if language == 'hi' else 'simple, polite English'}. "
               "2 to 4 short sentences. Use only the reasons given. Repeat amounts, percentages and clause numbers exactly as given, in digits 0-9, and add no others. "
               "Never accuse anyone of fraud; for document problems, ask politely for a corrected copy. No greeting, no sign-off, no markdown.")

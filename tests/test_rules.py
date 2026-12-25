@@ -95,3 +95,10 @@ def test_ai_may_only_name_a_condition_never_an_amount():
 def test_ruleset_order():
     assert rules.ruleset_for(date(2026, 12, 31)).version == "2026.1"
     assert rules.ruleset_for(date(2027, 1, 1)).version == "2027.1"
+
+
+def test_simulator_with_today_values_changes_nothing():
+    same = {"non_network_copay_pct": 15.0, "copay_cap_pct": 30.0, "specific_wait_months": 24, "plans": {"SENIOR": {"copay_pct": 20.0}}}
+    for old in rules.RULESETS:
+        c = claim(adm=max(old.effective_from, date(2026, 11, 1)).isoformat(), dis="2027-01-04", network=False)
+        assert rules.adjudicate(c, SENIOR, rules.what_if(old, same))["payable_amount"] == rules.adjudicate(c, SENIOR, old)["payable_amount"]

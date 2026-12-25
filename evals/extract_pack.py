@@ -26,10 +26,11 @@ async def read_claim(folder: Path, files: list[str], out: Path, sem: asyncio.Sem
         render_ms = int((time.monotonic() - t) * 1000)
         for i, (jpeg, w, h) in enumerate(rendered):
             async with sem:
-                t = time.monotonic()
-                jpeg, words = await asyncio.to_thread(pages.read_words, jpeg)
-                ocr_ms = int((time.monotonic() - t) * 1000)
+                jpeg = await asyncio.to_thread(pages.straighten, jpeg)
                 data, usage = await extract.read_page(jpeg)
+                t = time.monotonic()
+                words = await asyncio.to_thread(pages.read_words, jpeg) if pages.needs_positions(data) else []
+                ocr_ms = int((time.monotonic() - t) * 1000)
             result.append({"file": name, "page_in_file": i, "width": w, "height": h, "data": data, "words": words,
                            "usage": usage, "ocr_ms": ocr_ms, "render_ms": render_ms, "dhash": pages.dhash(jpeg)})
     out.write_text(json.dumps(result, ensure_ascii=False))

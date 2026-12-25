@@ -128,11 +128,12 @@ async def _read(claim: dict, page: dict):
         return
     jpeg = await get_blob(page["blob"])
 
-    t = time.monotonic()
-    straight, words = await asyncio.to_thread(page_tools.read_words, jpeg)
-    ocr_ms = int((time.monotonic() - t) * 1000)
+    straight = await asyncio.to_thread(page_tools.straighten, jpeg)
     blob = page["blob"] if straight is jpeg else await put_blob(straight, f"{page['_id']}.jpg")
     data, usage = await extract.read_page(straight)
+    t = time.monotonic()
+    words = await asyncio.to_thread(page_tools.read_words, straight) if page_tools.needs_positions(data) else []
+    ocr_ms = int((time.monotonic() - t) * 1000)
     update = {"words": words, "data": data, "usage": usage, "ocr_ms": ocr_ms, "blob": blob}
     page.update(update)
     await db.pages.update_one({"_id": page["_id"]}, {"$set": update})

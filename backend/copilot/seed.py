@@ -20,9 +20,9 @@ async def add(entry: dict, folder: Path, cache: Path):
     readings = json.loads((cache / f"{cid}.json").read_text())
     rendered = {f: await asyncio.to_thread(page_tools.render, (folder / cid / f).read_bytes()) for f in entry["files"]}
     for i, r in enumerate(readings):
-        straight, words = await asyncio.to_thread(page_tools.read_words, rendered[r["file"]][r["page_in_file"]][0])
+        straight = await asyncio.to_thread(page_tools.straighten, rendered[r["file"]][r["page_in_file"]][0])
         row = {"_id": f"{key}-{i}", "claim": key, "index": i, "blob": await store.put_blob(straight, f"{cid}-{i}.jpg"),
-               **{k: r[k] for k in ("file", "page_in_file", "width", "height", "data", "usage", "ocr_ms")}, "words": words}
+               **{k: r[k] for k in ("file", "page_in_file", "width", "height", "data", "usage", "ocr_ms", "words")}}
         await store.db.pages.insert_one(row)
     t, network = store.now(), entry.get("network")
     await store.db.claims.insert_one({

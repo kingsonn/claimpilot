@@ -60,33 +60,50 @@ def _engine():
     return _engines.get()
 
 
-def read_words(jpeg: bytes) -> tuple[bytes, list[dict]]:
-    """Local OCR, then straightens the page. A tilt of one degree is enough to shift bill amounts by a row.
+def _tilt(im: Image.Image) -> float:
+    """Angle that lines the text up best: rows of ink and gaps are sharpest when the page is level."""
+    g = im.convert("L")
+    g.thumbnail((700, 700))
+    w, h = g.size
+    # The middle of the page, so table edges and desk around a photo do not count.
+    box = (int(w * 0.12), int(h * 0.08), int(w * 0.88), int(h * 0.92))
 
-    Returns the straight page and [{text, box:[x0,y0,x1,y1] as fractions of the page}] in reading order."""
+    def sharpness(angle):
+        rows = np.asarray(g.rotate(angle, resample=Image.BILINEAR, fillcolor=255).crop(box), dtype=float).mean(axis=1)
+        return float(((rows[1:] - rows[:-1]) ** 2).sum())
+    best = max(np.arange(-8, 8.01, 0.5), key=sharpness)
+    best = max(np.arange(best - 0.4, best + 0.41, 0.1), key=sharpness)
+    return float(best)
+
+
+def straighten(jpeg: bytes) -> bytes:
+    """A tilt of one degree is enough to shift bill amounts by a row, so pages are levelled before anyone reads them."""
     im = Image.open(io.BytesIO(jpeg)).convert("RGB")
-    small = im.copy()
-    small.thumbnail((OCR_SIDE, OCR_SIDE))
-    scale = im.width / small.width
+    angle = _tilt(im)
+    if abs(angle) < 0.15:
+        return jpeg
+    return _jpeg(im.rotate(angle, resample=Image.BICUBIC, fillcolor=(255, 255, 255)))[0]
+
+
+def read_words(jpeg: bytes) -> list[dict]:
+    """Local OCR of a level page: [{text, box:[x0,y0,x1,y1] as fractions of the page}] in reading order."""
+    im = Image.open(io.BytesIO(jpeg)).convert("RGB")
+    im.thumbnail((OCR_SIDE, OCR_SIDE))
     engine = _engine()
     try:
-        result, _ = engine(np.array(small)[:, :, ::-1], use_cls=False)
+        result, _ = engine(np.array(im)[:, :, ::-1], use_cls=False)
     finally:
         _engines.put(engine)
-    quads = [(np.array(pts, dtype=float) * scale, text) for pts, text, _conf in result or []]
-    wide = [(q[1] - q[0]) for q, text in quads if np.linalg.norm(q[1] - q[0]) > 60 and len(text) > 5]
-    angle = float(np.median([np.degrees(np.arctan2(v[1], v[0])) for v in wide])) if len(wide) >= 3 else 0.0
-    if 0.25 < abs(angle) < 15:
-        centre, rad = np.array([im.width / 2, im.height / 2]), np.radians(-angle)
-        turn = np.array([[np.cos(rad), -np.sin(rad)], [np.sin(rad), np.cos(rad)]])
-        im = im.rotate(angle, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
-        quads = [((q - centre) @ turn.T + centre, text) for q, text in quads]
-        jpeg = _jpeg(im)[0]
     words = []
-    for q, text in quads:
-        (x0, y0), (x1, y1) = q.min(axis=0), q.max(axis=0)
-        words.append({"text": text, "box": [round(float(v), 4) for v in (x0 / im.width, y0 / im.height, x1 / im.width, y1 / im.height)]})
-    return jpeg, words
+    for pts, text, _conf in result or []:
+        xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+        words.append({"text": text, "box": [round(float(v), 4) for v in (min(xs) / im.width, min(ys) / im.height, max(xs) / im.width, max(ys) / im.height)]})
+    return words
+
+
+def needs_positions(data: dict) -> bool:
+    """Prescriptions and lab reports feed no amounts, so the slower position reading is skipped for them."""
+    return data["doc_type"] in ("bill", "discharge", "id")
 
 
 def row_amount(words: list[dict], label: str) -> float | None:

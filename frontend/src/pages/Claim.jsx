@@ -23,7 +23,7 @@ export default function Claim() {
   const [focus, setFocus] = useState({});
   const [fix, setFix] = useState(null);
   const q = useQuery({ queryKey: ["claim", id], queryFn: () => get(`/claims/${id}`), staleTime: 0,
-    refetchInterval: ({ state: { data: d } }) => (!d || ["queued", "processing"].includes(d.status) || ["pending", "sent", "retrying"].includes(d.core?.state) ? 2500 : false) });
+    refetchInterval: ({ state: { data: d } }) => (d && ( ["queued", "processing"].includes(d.status) || ["pending", "sent", "retrying"].includes(d.core?.state)) ? 2500 : false) });
   if (q.isLoading) return <Loading />;
   if (q.isError) return <Failed text="This claim could not be opened." />;
   const claim = q.data;
@@ -33,7 +33,7 @@ export default function Claim() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3 text-sm"><Link to="/" className="text-muted-foreground hover:underline" data-testid="back-to-queue">Queue</Link><h1 className="text-2xl font-extrabold" data-testid="claim-title">{claim.claim_id}</h1>{done && <><ClaimType value={claim.result.claim_type} data-testid="claim-type" /><span className="text-muted-foreground">{claim.record.fields.patient_name.value}, {claim.policy ? `${claim.policy.plan[0]}${claim.policy.plan.slice(1).toLowerCase()} plan` : "policy not found"}, {claim.policy_number}</span></>}</div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]">
         <Panel className="order-2 h-[80vh] overflow-hidden lg:sticky lg:top-20 lg:order-1 lg:h-[calc(100vh-9rem)]"><DocumentPane pages={claim.pages} focus={focus} onPage={(p) => show(p)} /></Panel>
         <Panel className="order-1 self-start lg:order-2">
           {!done ? <Waiting claim={claim} reload={q.refetch} /> : <>

@@ -74,7 +74,7 @@ export const DecisionBar = ({ claim, reload }) => {
         <div><div className="text-xs text-muted-foreground">{o ? "Decided amount" : "Suggested payment"}</div><div className="display num text-4xl font-extrabold" data-testid="payable-amount">{inr(shown.payable_amount)}</div></div>
         <div><div className="text-xs text-muted-foreground">Billed</div><div className="num text-xl font-semibold" data-testid="billed-amount">{inr(r.billed_from_lines)}</div></div>
         <div className="pb-1"><Decision value={shown.decision} data-testid="decision-tag" /></div>
-        <div className="ml-auto flex gap-2">
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
           {!o && <Button disabled={busy} onClick={() => act(() => api.post(`/claims/${claim.id}/decision`, { action: "approve", version: claim.version }), "Decision saved and sent to the core system")} data-testid="accept-decision">{r.decision === "query" ? "Send back for papers" : "Accept suggestion"}</Button>}
           <Button variant="outline" onClick={() => setOpen(true)} data-testid="open-override">Change decision</Button>
         </div>

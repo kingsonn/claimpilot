@@ -110,6 +110,10 @@ def inr(n) -> str:
     return f"{head},{tail}" if head else tail
 
 
+def pct(value: D) -> str:
+    return format(value.normalize(), "f")
+
+
 def match(table: dict, text: str) -> str | None:
     return next((k for k, rx in table.items() if re.search(rx, text or "", re.I)), None)
 
@@ -311,8 +315,8 @@ def _copay(payable, plan, rules, age, network, copay, steps, reasons, clauses, q
         clauses.add("6.1")
     if extra:
         clauses.add("CR-2027.2")
-    parts = ([f"{base}% plan co-pay (clause 6.1)"] if base else []) + ([f"{extra}% non-network co-pay (2027 rule)"] if extra else [])
-    text = f"Co-pay {total}%: " + " + ".join(parts) + (f", capped at {rules.copay_cap_pct}%" if copay["capped"] else "")
+    parts = ([f"{pct(base)}% plan co-pay (clause 6.1)"] if base else []) + ([f"{pct(extra)}% non-network co-pay (2027 rule)"] if extra else [])
+    text = f"Co-pay {pct(total)}%: " + " + ".join(parts) + (f", capped at {pct(rules.copay_cap_pct)}%" if copay["capped"] else "")
     cut = payable * total / 100
     steps.append({"label": text, "amount": float(-cut), "clause": "6.1" if base else "CR-2027.2"})
     reasons.append(text)
@@ -324,8 +328,8 @@ def what_if(rules: Ruleset, changes: dict) -> Ruleset:
     plans = dict(rules.plans)
     for code, plan in plans.items():
         plans[code] = replace(plan, **{k: D(str(v)) for k, v in (changes.get("plans", {}).get(code) or {}).items() if v is not None})
-    top = {k: (int(changes[k]) if k.startswith(("initial", "specific")) else D(str(changes[k])))
-           for k in ("non_network_copay_pct", "copay_cap_pct", "initial_wait_days", "specific_wait_months") if changes.get(k) is not None}
+    keys = ("initial_wait_days", "specific_wait_months") + (("non_network_copay_pct", "copay_cap_pct") if rules.non_network_copay_pct else ())
+    top = {k: (int(changes[k]) if k.startswith(("initial", "specific")) else D(str(changes[k]))) for k in keys if changes.get(k) is not None}
     if changes.get("day_care") is not None:
         top["day_care"] = bool(changes["day_care"])
     return replace(rules, plans=plans, version=f"{rules.version}+simulated", **top)

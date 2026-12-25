@@ -29,7 +29,7 @@ Read these numbers with care:
 - The gold set was used while building, so 100% there shows the rules are right, not how the system does on unseen claims. The hidden claims are the fair test.
 - We wrote the 16 new cases ourselves (5 day-care, 3 non-network, 3 both, 3 cut-off, 2 Hindi). Expected amounts were worked out by hand in `evals/case_specs.json`.
 - Fraud numbers rest on few planted cases: 2 in the gold set, 2 in ours.
-- AI cost is ₹1.64 a claim at assumed list prices and ₹90 to the dollar (`backend/copilot/ai.py`). Four claims sent through the live test hook took 12 to 24 seconds each.
+- AI cost is ₹1.62 a claim at assumed list prices and ₹90 to the dollar (`backend/copilot/ai.py`). Four claims sent through the live test hook took 12 to 24 seconds each.
 
 ## Run it
 
@@ -62,5 +62,5 @@ backend/copilot/
   hook.py       test hook          api.py / access.py   officer API and roles
   assist.py     officer chat and letters
 frontend/       officer workbench (React)
-evals/          test runner, cases, saved readings       tests/   41 unit tests
+evals/          test runner, cases, saved readings       tests/   44 unit tests
 ```

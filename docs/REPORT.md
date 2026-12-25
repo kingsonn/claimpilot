@@ -116,7 +116,7 @@ On 23 December the client asked for two new rules from 1 January 2027.
 
 **Can someone change the diary?** The app only adds to it, and each entry is chained to the one before, so a change shows. Someone with full database access could rebuild it, so production should keep a daily copy elsewhere.
 
-**What does a claim cost?** About ₹1.64 in AI at the prices we assumed. For 40,000 claims that is about ₹66,000 a month, plus servers.
+**What does a claim cost?** About ₹1.62 in AI at the prices we assumed. For 40,000 claims that is about ₹65,000 a month, plus servers.
 
 ### Results
 **How good is it?** On the client's 20 examples, every amount, decision, field and clause matches. On our 16 new cases, 38% were right with the old rules and 100% with the new ones.

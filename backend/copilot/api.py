@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from . import assemble, assist, clauses, pipeline, rules
@@ -272,15 +272,19 @@ class HospitalIn(BaseModel):
 
 
 @router.patch("/hospitals/{key}")
-async def set_hospital(key: str, body: HospitalIn, admin: dict = Depends(require_admin)):
+async def set_hospital(key: str, body: HospitalIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
     h = await db.hospitals.find_one_and_update({"_id": key}, {"$set": {"network": body.network, "set_by": admin["email"], "set_at": now()}})
     if not h:
         raise HTTPException(404, "Hospital not found")
     await audit("system", "SYSTEM", admin["email"], "hospital_network_set", {"hospital": h["name"], "from": h.get("network"), "to": body.network})
     affected = await db.claims.find({"status": "ready", "network": None, "record.fields.hospital.value": h["name"]}, {"_id": 1}).to_list(5000)
-    for c in affected:
-        await pipeline.recompute(c["_id"])
+    background.add_task(_recompute_all, [c["_id"] for c in affected])
     return {"updated_claims": len(affected)}
+
+
+async def _recompute_all(ids: list[str]):
+    for cid in ids:
+        await pipeline.recompute(cid)
 
 
 def _minutes(rows, a, b):
@@ -290,8 +294,9 @@ def _minutes(rows, a, b):
 
 @router.get("/metrics")
 async def metrics():
+    """Covers the 5,000 most recent claims."""
     rows = await db.claims.find({"superseded": {"$ne": True}}, {"status": 1, "source": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "officer": 1, "usage": 1, "timing": 1,
-                                                              "result.decision": 1, "result.payable_amount": 1, "result.billed_from_lines": 1, "signals.flag": 1, "core": 1}).to_list(100000)
+                                                              "result.decision": 1, "result.payable_amount": 1, "result.billed_from_lines": 1, "signals.flag": 1, "core": 1}).sort("received_at", -1).to_list(5000)
     live = [r for r in rows if r["source"] != "pack"]
     decided = [r for r in rows if r["status"] == "decided"]
     costs = [r["usage"]["cost_inr"] for r in rows if r.get("usage")]

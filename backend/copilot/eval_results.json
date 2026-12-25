@@ -1,5 +1,5 @@
 {
- "ran_at": "2026-12-25T00:37:01+00:00",
+ "ran_at": "2026-12-25T01:11:59+00:00",
  "models": [
   "claims-gpt4o-in",
   "claims-vision-in"
@@ -1040,15 +1040,11 @@
   "duplicate_bill": 2
  },
  "pages": 334,
- "cost_per_claim_inr": 1.64,
+ "cost_per_claim_inr": 1.62,
  "seconds_per_page": {
-  "local_ocr": {
-   "p50": 10.1,
-   "p95": 21.21
-  },
   "azure_reading": {
-   "p50": 4.35,
-   "p95": 18.75
+   "p50": 4.03,
+   "p95": 17.39
   }
  }
 }

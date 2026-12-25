@@ -8,6 +8,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60_000,
+      retry: (count, e) => ![401, 403, 404].includes(e?.response?.status) && count < 2,
       refetchOnWindowFocus: false,
     },
   },

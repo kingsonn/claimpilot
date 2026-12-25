@@ -59,9 +59,9 @@ def cost_and_latency(sets: list[tuple]) -> dict:
 
     def pct(vals, q):
         return round(sorted(vals)[min(len(vals) - 1, int(len(vals) * q))] / 1000, 2)
-    ocr, ai = [p["ocr_ms"] for p in pages], [p["usage"]["ms"] for p in pages]
+    ai = [p["usage"]["ms"] for p in pages]
     return {"pages": len(pages), "cost_per_claim_inr": round(sum(p["usage"]["cost_inr"] for p in pages) / len(claims), 2),
-            "seconds_per_page": {"local_ocr": {"p50": pct(ocr, .5), "p95": pct(ocr, .95)}, "azure_reading": {"p50": pct(ai, .5), "p95": pct(ai, .95)}}}
+            "seconds_per_page": {"azure_reading": {"p50": pct(ai, .5), "p95": pct(ai, .95)}}}
 
 
 def main():

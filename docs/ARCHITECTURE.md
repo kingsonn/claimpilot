@@ -6,10 +6,9 @@ flowchart LR
   H[Test hook] --> Q[(Queue in MongoDB)]
   Q --> W[Workers]
   W --> P[Open and straighten pages]
-  P --> O[Second reading by position, on our server]
   P --> V[Azure vision, South India]
+  V --> O[Second reading by position, on our server]
   O --> M[Merge into one claim]
-  V --> M
   C[Core system, SOAP] -->|policy| R
   M --> L[Azure reads policy wording, quotes checked]
   L --> R[Rules engine, no AI]
@@ -45,7 +44,7 @@ flowchart LR
 
 ## Scaling to 40,000 claims a month
 - Reading and serving are separate. `RUN_WORKERS=false` makes an API-only process, and `python -m copilot.worker` runs a reader. Add readers as the queue grows. They share work through the database.
-- 36,000 pages in a 10-hour day is one page a second. The local reading takes about 2 seconds of one processor core per page, so plan for 3 cores, and double that for peaks.
+- 36,000 pages in a 10-hour day is one page a second. The local reading takes about 2.5 seconds of one processor core per page and is skipped for prescriptions and lab reports, so plan for 2 cores, and double that for peaks. A reader needs about 600 MB of memory.
 - Azure is the real limit. A page uses about 2,500 tokens, so one page a second needs about 150,000 tokens a minute for the small model. The current limit is 200,000. The stronger model is limited to 50,000 and needs a higher quota before full rollout.
 - This is a calculation, not a load test. A load test belongs in pilot week 1.
 

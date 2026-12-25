@@ -17,7 +17,7 @@ export default function Performance() {
       <Panel className="mb-4 flex flex-wrap gap-x-12 gap-y-4 p-5" data-testid="headline-metrics">
         {[["Upload to suggestion", m.minutes_to_ready === null ? "–" : `${m.minutes_to_ready} min`], ["Received to decision", m.hours_to_decision === null ? "–" : `${m.hours_to_decision} h`], ["Officer changed the suggestion", m.decided ? `${m.overrides} of ${m.decided}` : "–"], ["AI cost per claim", inr(m.cost_per_claim_inr)], ["Billed", inr(m.billed)], ["Payable", inr(m.payable)]].map(([l, v]) => <div key={l}><div className="text-xs text-muted-foreground">{l}</div><div className="display num text-2xl font-extrabold">{v}</div></div>)}
       </Panel>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel className="p-5 lg:col-span-2"><h2 className="mb-3 text-lg font-bold">Last 14 days</h2><div className="h-64"><ResponsiveContainer><BarChart data={m.days}><CartesianGrid vertical={false} stroke="#dfe5ef" /><XAxis dataKey="day" tickFormatter={(d) => new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} fontSize={12} /><YAxis allowDecimals={false} fontSize={12} width={32} /><Tooltip /><Legend /><Bar dataKey="received" name="Received" fill="#0B2265" /><Bar dataKey="decided" name="Decided" fill="#ff9f1c" /></BarChart></ResponsiveContainer></div></Panel>
         <List title="Time per step (middle claim)" testid="step-seconds" rows={Object.entries(m.step_seconds).map(([k, v]) => [STEP[k], `${v} s`])} />
         <List title="Suggestions" testid="suggestion-counts" rows={Object.entries(m.engine_decisions).map(([k, v]) => [DECISION[k], v])} />
