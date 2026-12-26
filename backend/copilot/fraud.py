@@ -43,23 +43,24 @@ def _computer_text(pages):
 
 
 def _dates(pages, record):
-    out = []
+    out, backwards = [], False
     for p in pages:
         d = p["data"]
-        adm, dis, dob = parse_date(d["admission_date"]), parse_date(d["discharge_date"]), parse_date(d["dob"])
+        adm, dis, dob, billed = (parse_date(d[k]) for k in ("admission_date", "discharge_date", "dob", "bill_date"))
         if adm and dis and dis < adm:
+            backwards = True
             out.append((f"Discharge {dis} is before admission {adm}", p["id"]))
-        elif adm and d["doc_type"] == "bill" and parse_date(d["bill_date"]) and parse_date(d["bill_date"]) < adm:
-            out.append((f"Bill dated {d['bill_date']} is before admission {adm}", p["id"]))
-        elif dob and adm and dob > adm:
+        if adm and d["doc_type"] == "bill" and billed and billed < adm and billed != dis:
+            out.append((f"Bill dated {billed} is before admission {adm}", p["id"]))
+        if dob and adm and dob > adm:
             out.append((f"Date of birth {dob} is after admission", p["id"]))
     for key, label in (("admission_date", "Admission"), ("discharge_date", "Discharge")):
         seen = {}
         for p in pages:
             if p["data"]["doc_type"] in ("bill", "discharge") and parse_date(p["data"][key]):
                 seen.setdefault(p["data"][key], p["id"])
-        if len(seen) > 1 and not out:
-            return [_signal("impossible_dates", f"{label} date differs between documents: {', '.join(seen)}", seen.values())]
+        if len(seen) > 1 and not backwards:
+            out += [(f"{label} date differs between documents: {', '.join(seen)}", i) for i in seen.values()]
     return [_signal("impossible_dates", "; ".join(dict.fromkeys(t for t, _ in out)), [i for _, i in out])] if out else []
 
 

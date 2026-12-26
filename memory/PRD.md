@@ -18,6 +18,11 @@ Own Azure deployments (South India), email and Google sign-in through managed Cl
 - Second release, same day: batch upload, English and Hindi letters, missing papers request, pilot scorecard, guardrails (guard.py), backup without AI (fallback.py), safety evals.
 - Tests: 66 unit tests, gold and change evals, safety evals (live) pass. Testing agent run 2 found no bugs; it skipped trick-bill, batch and late-papers flows, which were self-tested.
 
+## Hardening (26 December 2026)
+- Invite-only access, fast lane, sum insured per policy year, layout and direction fixes, date clean-up, officer hold for unconfirmed bills.
+- 118 unit tests, live hook 12 of 12, fifth unseen layout set 8 of 8 on its only run.
+- Open client question: "approve" is used when at least 95% is payable (gold set approvals include small deductions). The brief's wording says pay in full.
+
 ## Not verified
 - Docker Compose install has not been run.
 - Real Google sign-in by the named admin, load at 40,000 a month, real Hindi handwriting, hosting region of the demo.

@@ -93,6 +93,14 @@ def _flipped(im: Image.Image, engine) -> float | None:
     return sum(label == "180" for label, _ in labels) / len(labels)
 
 
+def _legible(im: Image.Image, engine) -> float:
+    """Letters read, weighted by how sure the reader is. A page the wrong way up gives almost none."""
+    small = im.copy()
+    small.thumbnail((1000, 1000))
+    found, _ = engine(np.array(small)[:, :, ::-1], use_cls=False)
+    return sum(sum(c.isalpha() for c in text) * float(sure) for _, text, sure in found or [])
+
+
 def upright(im: Image.Image) -> Image.Image:
     """Phone photos often arrive sideways or upside down."""
     engine = _engine()
@@ -102,9 +110,12 @@ def upright(im: Image.Image) -> Image.Image:
             side = im.transpose(Image.ROTATE_90)
             share = _flipped(side, engine)
             im = im if share is None else side
+        turned = im.transpose(Image.ROTATE_180)
+        if share is not None and 0.2 < share < 0.8:
+            share = float(_legible(turned, engine) > _legible(im, engine))
     finally:
         _engines.put(engine)
-    return im.transpose(Image.ROTATE_180) if share is not None and share > 0.6 else im
+    return turned if share is not None and share > 0.6 else im
 
 
 def straighten(jpeg: bytes) -> bytes:
@@ -169,10 +180,9 @@ def row_amount(words: list[dict], label: str, expect: float | None = None) -> fl
     found = _row_numbers(words, row) if row and want else []
     if not found:
         return None
-    if expect is not None and any(v == expect for _, _, v in found):
-        return expect
     edge = max(right for right, _, _ in found)
-    return min((x for x in found if x[0] > edge - 0.04), key=lambda x: x[1])[2]
+    last_column = [x for x in found if x[0] > edge - 0.04]
+    return expect if any(v == expect for _, _, v in last_column) else min(last_column, key=lambda x: x[1])[2]
 
 
 def labelled_amount(words: list[dict], pattern: str) -> float:

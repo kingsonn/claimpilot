@@ -45,12 +45,23 @@ async def read(claim: dict, sem: asyncio.Semaphore) -> list[dict]:
             return {"file": name, "data": data, "usage": usage, "words": words, "jpeg": jpeg}
     todo = [one(f, i, p[0]) for f in claim["files"] for i, p in enumerate(pages.render((ROOT / "data/claims" / claim["claim_id"] / f).read_bytes()))]
     rows = [{**r, "index": n, "id": f"p{n}"} for n, r in enumerate(await asyncio.gather(*todo))]
+    return await second_look(rows)
+
+
+async def second_look(rows: list[dict]) -> list[dict]:
+    """The live system does the same: a bill that does not add up is read again by the stronger model."""
     for bill in assemble.assemble(rows)["bills"]:
         if assemble.total_is_off(bill):
             for n in bill["pages"]:
                 data, _ = await extract.read_page(rows[n]["jpeg"], ai.reasoning_model())
-                if abs((data["printed_total"] or 0) - sum(x["amount"] for x in data["line_items"])) <= 1:
-                    rows[n]["data"] = data
+                before = rows[n]["data"]
+                rows[n]["data"] = data
+                if not assemble.reread_helps(rows, n, before):
+                    rows[n]["data"] = before
+    for page, others in assemble.odd_dates(rows):
+        data, _ = await extract.read_page(page["jpeg"], ai.reasoning_model())
+        if assemble.dates_of({"data": data}) in others:
+            page["data"].update({k: data[k] for k in ("admission_date", "discharge_date", "bill_date")})
     return rows
 
 
@@ -66,7 +77,7 @@ async def main(args):
         policy, record = policies[c["policy_number"]], assemble.assemble(rows)
         flags = [s["flag"] for s in fraud.detect(record, rows, policy, [])[0]]
         result = rules.adjudicate(assemble.facts(record, None), policy)
-        asks = any(not x["verified"] and x["second_reading"] is not None for x in record["lines"])
+        asks = bool(assemble.doubtful(record))
         result["decision"] = "query" if flags or asks else result["decision"]
         got[c["claim_id"]] = {"result": result, "flags": flags, "fields": record["fields"], "asks": asks, "pages": rows}
     s, usage = score(gold, got), [p["usage"] for g in got.values() for p in g["pages"]]

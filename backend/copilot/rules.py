@@ -4,7 +4,7 @@ Every rule reads its numbers from a dated Ruleset, chosen by the admission date 
 """
 import re
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 D = Decimal
@@ -84,10 +84,32 @@ CATEGORY_WORDS = [
 ]
 
 
+def first_rules_date() -> date:
+    return min(r.effective_from for r in RULESETS)
+
+
 def ruleset_for(admission: date | None) -> Ruleset:
-    if admission is None:
+    if admission is None or admission < first_rules_date():
         return RULESETS[0]
     return max((r for r in RULESETS if r.effective_from <= admission), key=lambda r: r.effective_from)
+
+
+def iso_date(value, stay: bool = False) -> str | None:
+    """Indian dates as printed (30/12/26, 05.04.2027, 02-Apr-2027) to YYYY-MM-DD. A hospital stay in 1926 is a two-digit year read wrongly."""
+    text = str(value or "").strip()
+    day = parse_date(text) if re.fullmatch(r"\d{4}-\d\d-\d\d.*", text) else None
+    for form in ("%d/%m/%Y", "%d/%m/%y", "%d/%b/%Y", "%d/%b/%y", "%d/%B/%Y"):
+        try:
+            day = day or datetime.strptime(re.sub(r"[\s.,-]+", "/", text), form).date()
+        except ValueError:
+            pass
+    if day is None:
+        return value or None
+    if stay and day.year < 1950:
+        day = day.replace(year=day.year + 100)
+    if not stay and day > date.today():
+        day = day.replace(year=day.year - 100) if len(re.split(r"[\s./-]+", text)[-1]) == 2 else day
+    return day.isoformat()
 
 
 def parse_date(value) -> date | None:
@@ -174,6 +196,12 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
             steps.append({"label": label, "amount": float(-cut), "clause": clause})
             reasons.append(f"{label[5:].capitalize()}: ₹{inr(cut)} deducted (clause {clause})")
 
+    discount = D(str(facts.get("discount") or 0))
+    if discount and payable and billed > discount:
+        cut = payable * discount / billed
+        steps.append({"label": f"Less this claim's share of the hospital's ₹{inr(discount)} discount", "amount": float(-cut), "clause": "2.1"})
+        reasons.append(f"Share of the hospital discount: ₹{inr(cut)} deducted (clause 2.1)")
+        payable -= cut
     exclusion = _exclusion(facts, policy, rules, interp, condition_text, adm)
     if exclusion:
         clause, reason = exclusion
@@ -213,6 +241,8 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
         notes.append("Stay looks shorter than 24 hours (clause 1.1). Annexure II was not in the policy pack, so confirm the procedure is listed.")
     if adm is None:
         queries.append("Admission date could not be read")
+    elif adm < first_rules_date():
+        queries.append(f"Admission date {adm} is before the first policy rules ({first_rules_date()}). Check the date on the page")
     if not lines:
         queries.append("No bill lines could be read")
 

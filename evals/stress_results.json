@@ -20,8 +20,8 @@
   "fraud_precision": 1.0,
   "fraud_recall": 1.0,
   "wrong_amount_not_sent_to_officer": 0,
-  "tokens_per_claim": 14219,
-  "page_seconds_p50": 4.358,
+  "tokens_per_claim": 14122,
+  "page_seconds_p50": 4.029,
   "misses": []
  },
  "gpt-6-luna + gpt-6-luna": {

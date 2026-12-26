@@ -1,0 +1,85 @@
+[
+ {
+  "claim_id": "BP-01",
+  "policy_number": "STH2400222",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg"
+  ],
+  "network": false
+ },
+ {
+  "claim_id": "BP-02",
+  "policy_number": "STH2400814",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg",
+   "doc4.jpg"
+  ],
+  "network": true
+ },
+ {
+  "claim_id": "BP-03",
+  "policy_number": "STH2400518",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg"
+  ],
+  "network": true
+ },
+ {
+  "claim_id": "BP-04",
+  "policy_number": "STH2401665",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg"
+  ],
+  "network": false
+ },
+ {
+  "claim_id": "BP-05",
+  "policy_number": "STH2401443",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg",
+   "doc4.jpg"
+  ],
+  "network": false
+ },
+ {
+  "claim_id": "BP-06",
+  "policy_number": "STH2401295",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg"
+  ],
+  "network": false
+ },
+ {
+  "claim_id": "BP-07",
+  "policy_number": "STH2401924",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg"
+  ],
+  "network": false
+ },
+ {
+  "claim_id": "BP-08",
+  "policy_number": "STH2400444",
+  "files": [
+   "doc1.jpg",
+   "doc2.jpg",
+   "doc3.jpg",
+   "doc4.jpg"
+  ],
+  "network": true
+ }
+]

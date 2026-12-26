@@ -18,6 +18,13 @@ class CoreFault(Exception):
         self.code = code
 
 
+def _amount(text: str | None) -> float | None:
+    try:
+        return float((text or "").replace(",", ""))
+    except ValueError:
+        return None
+
+
 class SoapCore:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None, backoff: float = 0.5):
         self._http = httpx.AsyncClient(timeout=httpx.Timeout(25, connect=10), transport=transport)
@@ -92,7 +99,7 @@ class SoapCore:
 
     async def status(self, claim_id: str) -> dict:
         out = await self.call("GetClaimStatus", {"ClaimId": claim_id})
-        return {"status": out["Status"], "reference": out.get("ReferenceNumber"), "payable_amount": out.get("PayableAmount")}
+        return {"status": out["Status"], "reference": out.get("ReferenceNumber"), "payable_amount": _amount(out.get("PayableAmount"))}
 
 
 core = SoapCore()

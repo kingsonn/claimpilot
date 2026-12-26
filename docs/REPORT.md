@@ -81,12 +81,14 @@ On 23 December the client asked for two new rules from 1 January 2027.
 
 **What was the worst problem you found?** On a page tilted by about one degree, the AI once matched amounts to the wrong rows. So we now straighten each page first, check amounts by position, and read a bill again if it does not add up.
 
-**Why these models?** `gpt-4.1-mini` reads most pages because it is cheap and was accurate here. `gpt-4o` handles Hindi, handwritten bills, doubtful bills, policy wording and chat. Both could be deployed inside South India. Newer models in the account were only available for global processing.
+**Why these models?** India residency decides it. In South India, only `gpt-4.1-mini` and `gpt-4o` can be used pay-per-use for this job with processing kept in India. The first reads most pages. The second handles Hindi, handwritten bills, doubtful bills, policy wording and chat. We tried GPT-6 Luna on made-up claims photographed badly, and it scored the same.
+
+**What happens when these models retire?** Azure stops both on 14 April 2027. GPT-5.4 mini and GPT-5.1 can run inside South India on reserved capacity, so order that by February. The service already adapts to newer models, and three test sets compare a replacement in minutes.
 
 ### Data
 **Does data stay in India?** Pages go only to Azure's South India region, on deployments that process there. The full Docker install keeps the rest on the insurer's own machines. Two honest exceptions: officer sign-in uses a service outside India (names and emails only), and this demo's hosting is not confirmed to be in India. It has only made-up claims.
 
-**Who can see claims?** Only people who are signed in. New accounts become claims officers automatically, so before real use an admin should limit who can sign up.
+**Who can see claims?** Only people an admin has invited. Anyone else who signs up sees a waiting page and no data. Closing access works on the next click, and opening a claim is written in the diary.
 
 ### Rules
 **What is "approve" and what is "pay part"?** Starr's examples call a claim approved even when small items like gloves are removed. In their 20 examples, approved claims pay at least 98.4% and part-paid ones at most 91%. We put the line at 95%. **This is our guess and Starr Health should confirm it.**
@@ -117,7 +119,7 @@ On 23 December the client asked for two new rules from 1 January 2027.
 
 **Can two officers clash?** The second one is told the claim changed.
 
-**Can it handle 40,000 a month?** The design can, by adding reader processes. The sums are in the architecture document. We have not run a load test at that size.
+**Can it handle 40,000 a month?** The design can, by adding reader processes. In a crash test, 600 claims went through two workers, one was killed halfway, and all 600 finished once with the right amount. That test skips the AI, so full speed with Azure is still a calculation.
 
 **Can someone change the diary?** The app only adds to it, and each entry is chained to the one before, so a change shows. Someone with full database access could rebuild it, so production should keep a daily copy elsewhere.
 
@@ -126,15 +128,18 @@ On 23 December the client asked for two new rules from 1 January 2027.
 ### Results
 **How good is it?** On the client's 20 examples, every amount, decision, field and clause matches. On our 16 new cases, 38% were right with the old rules and 100% with the new ones.
 
-**Is it really 100%?** On those examples. We used them while building. Real papers are messier, so expect less, which is why the pilot begins with officers checking everything.
+**Is it really 100%?** On those examples. We used them while building, so we made harder tests: bad photos and five sets of bill layouts it had never seen. The early first runs were poor. Decisions were 90% right on bad photos and 42% on the first layouts, two amounts were wrong in the third set, and the fourth crashed. We fixed each cause. The fifth set was run once, with nothing changed after it, and all 8 claims were right. That is a small test we drew ourselves, so expect some extra checks on real hospital bills.
 
-**What would you do next?** Run the pilot, load test, connect Starr's own sign-in, get the real network hospital list and Annexure II, and collect real Hindi handwriting to test on. Our two Hindi samples use a handwriting font, not a real pen.
+**What is the fast lane?** Claims where nothing is unclear, up to ₹1,00,000, listed together so an officer can sign up to 20 at once. One clean claim in 20 is held back for a full check. About a third of the sample claims qualify.
+
+**What would you do next?** Run the pilot, load test, connect Starr's own sign-in, order the replacement AI models, get the real network hospital list and Annexure II, and collect real Hindi handwriting to test on. Our two Hindi samples use a handwriting font, not a real pen.
 
 ## 7. What is not proven yet
 - The Docker install was written but not run, because the build machine has no Docker.
 - The core system is the client's test version.
-- Handwritten Hindi was tested only on our own samples.
-- Speed at full load is a calculation.
+- Real handwriting is not tested. Our samples use handwriting fonts, not a pen.
+- `deploy/github-ci.yml` will run the Docker install on GitHub once it is switched on.
+- Speed at full load with Azure is a calculation. The `gpt-4o` limit must be raised first.
 - The 95% approve line, day-care for treatments not on the list, and how same-day stays before 2027 are treated are our readings of the rules.
 
 ## 8. A five-minute demo

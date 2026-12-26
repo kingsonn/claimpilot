@@ -1,8 +1,10 @@
 """Mongo access, page image store, append-only audit trail."""
+import asyncio
 import hashlib
 import json
 import os
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,6 +30,7 @@ INDEXES = {
                    IndexModel([("claim", ASCENDING)], name="claim")],
     "audit": [IndexModel([("claim", ASCENDING), ("seq", ASCENDING)], name="chain", unique=True), IndexModel([("at", DESCENDING)], name="at"), IndexModel([("actor", ASCENDING), ("at", DESCENDING)], name="actor")],
     "outbox": [IndexModel([("state", ASCENDING), ("next_at", ASCENDING)], name="due"), IndexModel([("claim", ASCENDING)], name="claim")],
+    "locks": [IndexModel([("at", ASCENDING)], name="expiry", expireAfterSeconds=60)],
     "users": [IndexModel([("user_id", ASCENDING)], name="user_id", unique=True)],
 }
 
@@ -43,6 +46,22 @@ def new_id() -> str:
 async def ensure_indexes():
     for name, models in INDEXES.items():
         await db[name].create_indexes(models)
+
+
+@asynccontextmanager
+async def only_one(key: str):
+    """One holder at a time across all servers. A crashed holder's lock expires by itself."""
+    mine = new_id()
+    while True:
+        try:
+            await db.locks.insert_one({"_id": key, "by": mine, "at": now()})
+            break
+        except DuplicateKeyError:
+            await asyncio.sleep(0.05)
+    try:
+        yield
+    finally:
+        await db.locks.delete_one({"_id": key, "by": mine})
 
 
 async def put_blob(data: bytes, name: str) -> str:

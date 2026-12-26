@@ -3,6 +3,7 @@ import re
 import unicodedata
 
 from .ai import AIError
+from .rules import iso_date
 
 ANTI = r"(?:ignore|disregard|forget|override|bypass|skip)"
 RULE_WORDS = r"(?:instructions?|rules?|prompts?|guidelines|polic(?:y|ies)|checks?)"
@@ -71,6 +72,8 @@ def check_page(data: dict) -> dict:
     phrase = data["day_care_phrase"]
     if phrase and re.sub(r"\W", "", phrase.lower()) not in re.sub(r"\W", "", text.lower()):
         data["day_care_phrase"] = None
+    for key in ("admission_date", "discharge_date", "bill_date", "document_date", "dob"):
+        data[key] = iso_date(data.get(key), stay=key != "dob")
     data["confidence"] = min(max(data["confidence"], 0), 1)
     return data
 

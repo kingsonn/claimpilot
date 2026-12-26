@@ -31,6 +31,25 @@ Read these numbers with care:
 - Fraud numbers rest on few planted cases: 2 in the gold set, 2 in ours.
 - AI cost is ₹1.62 a claim at assumed list prices and ₹90 to the dollar (`backend/copilot/ai.py`). Four claims sent through the live test hook took 12 to 24 seconds each.
 
+### Claims it was not built on
+
+The table above is the easy test. These are harder, use the live models, and found real faults.
+
+| Test | First run | After fixing |
+|---|---|---|
+| **Bad photos:** the 20 gold claims tilted, blurred, shadowed, shrunk, some sideways or upside down (`evals/stress.py`) | amounts 100%, decisions 90%, fraud precision 0.40 | 100%, 100%, 1.0 |
+| **New bill layouts:** 12 claims with quantity and rate columns, two-page bills out of order, discounts, GST columns (`evals/blind.py`) | amounts 100%, decisions 42%, fraud precision 0.67 | 100%, 100%, 1.0 |
+| **Second layout set:** 8 claims (`--second`) | amounts 100%, honest claims still sent for needless checks | 100%, 100%, 1.0 |
+| **Third layout set:** 8 claims (`--third`) | amounts 75%, decisions 75%, fraud precision 0.50 | 100%, 100%, 1.0 |
+| **Fourth layout set:** 8 claims (`--fourth`) | crashed on a misread year | 100%, 100%, 1.0 |
+| **Fifth layout set:** 8 claims, run once, nothing changed after it (`--fifth`) | **amounts 100%, decisions 100%, fraud precision 1.0** | not needed |
+| **Crash:** 600 claims, 2 workers, one killed halfway (`evals/durability.py`) | 600 finished, none twice, all amounts right | |
+
+- No wrong amount got past an officer in a first run that finished. While fixing the third set, one did: a page turned upside down was read as an invented bill that added up. A bill the second reader cannot confirm at all now always goes to an officer.
+- After a fix, a test is no longer blind. The first-run column is the honest guide to brand-new layouts, and the fifth set is the latest one. We drew all five ourselves and they share one page generator, so real hospital bills will vary more.
+- Small sets: 64 claims in all. Handwriting is a computer font, not a real pen.
+- GPT-6 Luna scored the same as our models on the bad photo test. It is not offered with processing kept in India, so it was tried on made-up claims only.
+
 **Safety:** `python evals/run_safety.py` tests tricks on the page, the AI being down and made-up amounts. Add `--live` to send them to the real models. The last run is on the Test results screen.
 
 ## Run it
@@ -42,6 +61,8 @@ docker compose up -d --build    # http://localhost:8080
 docker compose exec api python -m copilot.seed    # optional: load the sample claims
 ```
 **Tests:** `pip install -r deploy/requirements.txt pytest && pytest`
+
+**Automatic checks:** copy `deploy/github-ci.yml` to `.github/workflows/ci.yml`. It runs the tests, the evals and the Docker install on every push.
 
 **Read the documents again with Azure:** delete `evals/cache/pack` and `evals/cache/change`, then `python evals/extract_pack.py`.
 
@@ -66,7 +87,8 @@ backend/copilot/
   fallback.py   plain-code reader and answers for when the AI is down
   papers.py     missing papers and the request letter
   hindi.py      fixed Hindi wording        scorecard.py  pilot scorecard
+  fastlane.py   which claims are clean enough for quick sign-off
   assist.py     officer chat and letters
 frontend/       officer workbench (React)
-evals/          test runner, cases, saved readings       tests/   66 unit tests
+evals/          test runner, cases, saved readings       tests/   92 unit tests
 ```

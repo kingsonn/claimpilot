@@ -1,0 +1,94 @@
+{
+ "BP-01": {
+  "payable_amount": 84114,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Lalitha Bhatt",
+  "admission_date": "2027-04-02",
+  "discharge_date": "2027-04-06",
+  "diagnosis": "Acute appendicitis",
+  "total_billed": 121226
+ },
+ "BP-02": {
+  "payable_amount": 24000,
+  "decision": "partial",
+  "claim_type": "daycare",
+  "fraud_flags": [],
+  "patient_name": "Lalitha Joshi",
+  "admission_date": "2027-04-05",
+  "discharge_date": "2027-04-05",
+  "diagnosis": "Mature cataract, left eye",
+  "total_billed": 46335
+ },
+ "BP-03": {
+  "payable_amount": 51400,
+  "decision": "approve",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Kavita Saxena",
+  "admission_date": "2026-12-30",
+  "discharge_date": "2027-01-03",
+  "diagnosis": "Lower respiratory tract infection",
+  "total_billed": 51655
+ },
+ "BP-04": {
+  "payable_amount": 28953,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Mohan Das",
+  "admission_date": "2027-04-08",
+  "discharge_date": "2027-04-10",
+  "diagnosis": "Acute exacerbation of COPD",
+  "total_billed": 48800
+ },
+ "BP-05": {
+  "payable_amount": 26053,
+  "decision": "partial",
+  "claim_type": "daycare",
+  "fraud_flags": [],
+  "patient_name": "Naveen Das",
+  "admission_date": "2027-04-12",
+  "discharge_date": "2027-04-12",
+  "diagnosis": "Chronic tonsillitis",
+  "total_billed": 30950
+ },
+ "BP-06": {
+  "payable_amount": 32768,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Prakash Menon",
+  "admission_date": "2027-04-14",
+  "discharge_date": "2027-04-19",
+  "diagnosis": "Enteric fever",
+  "total_billed": 38550
+ },
+ "BP-07": {
+  "payable_amount": 44646,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "total_mismatch"
+  ],
+  "patient_name": "Arvind Menon",
+  "admission_date": "2027-04-16",
+  "discharge_date": "2027-04-18",
+  "diagnosis": "Acute pancreatitis",
+  "total_billed": 53000
+ },
+ "BP-08": {
+  "payable_amount": 29145,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "name_age_mismatch"
+  ],
+  "patient_name": "Naveen Joshi",
+  "admission_date": "2027-04-21",
+  "discharge_date": "2027-04-24",
+  "diagnosis": "Cellulitis of right foot",
+  "total_billed": 37100
+ }
+}

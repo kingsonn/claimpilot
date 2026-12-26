@@ -25,7 +25,7 @@ export const FastLane = ({ claims, reload }) => {
   return (
     <div data-testid="fast-lane">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4">
-        <p className="max-w-3xl text-sm text-muted-foreground">Nothing is unclear in these claims: bill up to ₹1,00,000, bill, discharge summary and ID all present and agreeing, every amount read twice, no warnings. One clean claim in 20 is held back for a full check. You still sign each one.</p>
+        <p className="max-w-3xl text-sm text-muted-foreground">Nothing is unclear in these claims: bill up to ₹1,00,000, bill, discharge summary and ID all present and agreeing, every amount confirmed by a second check, no warnings. One clean claim in 20 is held back for a full check. You still sign each one.</p>
         <Button disabled={busy || !chosen.length} onClick={sign} data-testid="fast-lane-sign">{chosen.length ? `Sign off ${chosen.length}, pay ${inr(total)}` : "Tick claims to sign off"}</Button>
       </div>
       {!claims.length ? <p className="p-10 text-sm text-muted-foreground" data-testid="fast-lane-empty">No claims are clean enough right now.</p> : (

@@ -1,0 +1,27 @@
+{
+  "summary": "Starr Claims Copilot iteration-3 regression: invite-only access, fast-lane and mobile layout. Backend pytest suite: 16/16 passed. Access gate verified: unauthenticated=401, admin+officer /me=200, officer gets 403 on POST /api/invites, GET /api/users and PATCH /api/users/{id}/access. New waiting account (waiting_iter3+clerk_test@example.com) gets 403 on every /api route tested (claims, metrics, users, POST invites, fast-lane/sign-off, pages/x/image) while /api/me still returns 200 with access!='active'. Admin invite lets the waiting account in (let_in>=1), subsequent GET /api/claims returns 200. Admin close-access immediately 403s the user's next API call; let-in restores. Admin cannot close own access (409). Invite withdraw works; second withdraw=404. Fast-lane API: unknown id, stale version, wrong payable_amount and a non-fast-lane (flagged) claim each return ok:false without deciding; >20 rows=422; duplicate ids are deduped to one result row. Frontend (admin ticket + fresh waiting ticket on Clerk dev): waiting account lands on data-testid=access-waiting with access-check-again visible and NO nav-queue. Admin /team shows invite-form with invite-email/invite-role/invite-submit; submitting adds a row at invite-<email>; withdraw-<email> removes it. Queue > queue-view-fast renders fast-lane with 26 pickable rows; fast-lane-sign disabled until a row is picked. Mobile 390px horizontal overflow on /, /team and queue-view-fast is 0px. Blind BL-07 upload (STH2401332, network=yes) finished in ~9s and produced decision=query, payable_amount=28843 (billed 30300), reasons+queries mention 'discount of ₹2,500', no total-mismatch signal (only duplicate_bill because BL-07 bill is already in the DB from earlier runs). Iteration_2 regressions (simulator defaults no-op, mobile overflow) remain fixed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/iter3.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "copilot/access.py: _profile() and identify() do a synchronous requests.get to Clerk inside run_in_threadpool on every first-sight /api/me — fine for low volume but no retry/backoff; if Clerk is slow, this blocks the sign-in flow. Consider caching the (user_id -> profile) for a short TTL.",
+    "copilot/api.py sign_off() handles HTTPException from save_decision() (409 version mismatch, 409 sum-insured exhausted) and returns them as per-row ok:false errors — good. Note: save_decision's 409 for sum-insured can cascade into fast-lane even though a fast-lane claim already cleared that check; worth a comment in save_decision.",
+    "copilot/fastlane.py BILL_LIMIT=1,00,000 is hard-coded; move to rules constants if fast-lane limit may vary with plan year.",
+    "copilot/api.py has grown to 531 lines (was 400 in iter_1). Still manageable but approaching the 700-line guideline; splitting fast-lane/sign-off and decision routes out is a natural next step."
+  ],
+  "updated_files": [
+    "/app/backend/tests/__init__.py (recreated)",
+    "/app/backend/tests/backend_test.py (new iteration-3 regression: 16 tests, 100% pass)"
+  ],
+  "success_rate": {"backend": "100% (16/16)", "frontend": "100% on all tested flows"},
+  "test_credentials": "admin+clerk_test@example.com / officer+clerk_test@example.com (Clerk dev, 424242). CLERK_SECRET_KEY auto-read from /proc/<uvicorn pid>/environ by the test suite.",
+  "seed_data_creation": "Created/reused Clerk dev users: waiting_iter3+clerk_test@example.com and waiting_ui+clerk_test@example.com. Created one real claim via /api/claims using BL-07 files with a unique TEST-BL07-<ts> claim_id (left in DB because it is a quick-read test and matches the brief's regression expectation). Invite rows created during tests were withdrawn by the test teardown (admin invite close-access flow) or by invite-withdraw.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend regression suite: cd /app/backend && pytest tests/backend_test.py -v (needs CLERK_SECRET_KEY, auto-read from uvicorn /proc env). 16/16 pass in ~6s. UI testids verified: access-waiting, access-check-again, invite-form, invite-email, invite-role, invite-submit, invite-<email>, withdraw-<email>, close-access-<email>, let-in-<email>, queue-view-fast, fast-lane, fast-pick-<cid>, fast-lane-sign. BL-07 produces payable 28843 / decision=query / '₹2,500 discount' query in ~9s end-to-end.",
+  "rca of the issue": "No defects found. Earlier iteration_1 simulator defaults + mobile overflow bugs remain fixed."
+}

@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from . import assemble, assist, clauses, papers, pipeline, rules, scorecard
 from .access import current_member, require_admin
 from .soap_core import core
-from .store import audit, chain_ok, db, get_blob, new_id, now, put_blob
+from .store import audit, chain_ok, db, get_blob, new_id, now, only_one, put_blob
 
 router = APIRouter(prefix="/api", dependencies=[Depends(current_member)])
 LIST_FIELDS = {"claim_id": 1, "policy_number": 1, "source": 1, "status": 1, "stage": 1, "progress": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "error": 1,
@@ -255,7 +255,13 @@ class DecisionIn(BaseModel):
     reason: str = Field("", max_length=1000)
 
 
-async def save_decision(claim: dict, member: dict, action: str, decision: str, amount: int, reason: str, fast: bool = False) -> dict:
+async def save_decision(claim: dict, *details, **more) -> dict:
+    """Decisions on one policy are saved one at a time, so two of them can never spend the same sum insured."""
+    async with only_one(f"policy-{claim['policy_number']}"):
+        return await _save_decision(claim, *details, **more)
+
+
+async def _save_decision(claim: dict, member: dict, action: str, decision: str, amount: int, reason: str, fast: bool = False) -> dict:
     """The version check means two officers can never both decide the same claim."""
     cid, r, version = claim["_id"], claim["result"], claim["version"] + 1
     if decision in ("approve", "partial"):

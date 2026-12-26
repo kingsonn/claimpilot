@@ -18,7 +18,7 @@ from pathlib import Path
 from extract_pack import ROOT, extract, pages
 from offline import assemble, fraud, rules
 from run_evals import field_scores, score
-from stress import spoil
+from stress import second_look, spoil
 
 OUT = ROOT / "data/blind_cases"
 E = html.escape
@@ -54,6 +54,7 @@ def expected(c, m) -> dict:
     rate = next((r for k, _, r in items if k == "room"), 0)
     share = min(1, limit / rate) if rate and not daycare else 1
     pay = sum(round(q * r * (share if k in ("room", "nurse", "doc", "surgeon", "ot") else 1)) for k, q, r in items if k not in ("glove", "kit", "tel"))
+    pay -= pay * x.get("discount", 0) / sum(q * r for _, q, r in items)
     if "cataract" in c[6].lower():
         pay = min(pay, {"SMART": 40000, "FAMILY": 35000, "SENIOR": 30000}[plan])
     born, on = date.fromisoformat(m["dob"]), date.fromisoformat(adm)
@@ -127,6 +128,71 @@ def draw(policies: dict):
     (OUT / "expected.json").write_text(json.dumps(truth, indent=1))
 
 
+def second_set():
+    """Written after the first set was fixed and scored on the first try: other wording, columns, fonts and policies."""
+    global OUT, A, CSS, CASES, bill
+    OUT = ROOT / "data/blind_cases_2"
+    A = {"room": "Bed charges - Deluxe", "nurse": "Staff nurse service", "doc": "RMO and consultant rounds", "med": "Drugs and disposables", "lab": "Investigations (MRI, blood)", "glove": "Sterile gloves 7.5", "kit": "Welcome kit",
+         "surgeon": "Operating surgeon charges", "ot": "O.T. charges", "iol": "Implant - foldable lens", "tel": "Telephone / intercom"}
+    CSS = "body{font:21px Courier New,monospace;margin:44px;width:1110px;background:#fffef6;color:#111}table{width:100%;margin-top:20px}td,th{padding:9px 6px;text-align:left;border-bottom:1px dashed #777}.r{text-align:right}.note{font:italic 28px/1.7 cursive}.card{padding:50px;background:#e8eefc;width:700px}h1{font-size:26px}"
+    CASES = [
+        ("BM-01", "gst", "FAMILY", "2027-02-08", "2027-02-12", True, "Acute appendicitis", "Laparoscopic appendicectomy", [("room", 4, 7500), ("nurse", 4, 850), ("doc", 8, 650), ("surgeon", 1, 28000), ("ot", 1, 14000), ("med", 1, 21300), ("lab", 1, 8800), ("glove", 12, 28)], {}),
+        ("BM-02", "columns", "SENIOR", "2027-02-10", "2027-02-10", False, "Mature cataract, left eye", "Phacoemulsification with IOL", [("surgeon", 1, 20000), ("ot", 1, 9500), ("iol", 1, 12800), ("med", 1, 2350), ("kit", 1, 300)], {}),
+        ("BM-03", "twopage", "SMART", "2026-12-29", "2027-01-02", False, "Lower respiratory tract infection", "None", [("room", 4, 2800), ("nurse", 4, 550), ("doc", 4, 900), ("med", 1, 16700), ("lab", 1, 11200), ("tel", 1, 220)], {}),
+        ("BM-04", "gst", "SENIOR", "2027-02-15", "2027-02-18", True, "Acute exacerbation of COPD", "None", [("room", 3, 6500), ("nurse", 3, 900), ("doc", 6, 800), ("med", 1, 15400), ("lab", 1, 7300)], {}),
+        ("BM-05", "columns", "FAMILY", "2027-02-20", "2027-02-20", True, "Chronic tonsillitis", "Tonsillectomy, day-care", [("surgeon", 1, 16000), ("ot", 1, 8000), ("med", 1, 3100), ("lab", 1, 1900), ("glove", 4, 30)], {}),
+        ("BM-06", "discount", "SMART", "2027-02-03", "2027-02-06", True, "Enteric fever", "None", [("room", 3, 2900), ("nurse", 3, 600), ("doc", 3, 850), ("med", 1, 8700), ("lab", 1, 5900)], {"advance": 10000}),
+        ("BM-07", "gst", "FAMILY", "2027-02-11", "2027-02-14", True, "Acute pancreatitis", "None", [("room", 3, 5600), ("nurse", 3, 700), ("doc", 3, 900), ("med", 1, 19900), ("lab", 1, 12700)], {"printed_add": 12000, "flags": ["total_mismatch"]}),
+        ("BM-08", "columns", "SENIOR", "2027-02-22", "2027-02-25", False, "Cellulitis of right foot", "None", [("room", 3, 4900), ("nurse", 3, 650), ("doc", 3, 750), ("med", 1, 9800), ("lab", 1, 3600)], {"other_name": "Mohan Deshpande", "flags": ["name_age_mismatch"]}),
+    ]
+    first = bill
+    bill = lambda *a: [x.replace("Navjeevan Multispeciality Hospital", "Shanti Memorial Trust Hospital").replace("NMH/", "SMT-IP-").replace("Service", "Particulars").replace("INPATIENT INVOICE", "FINAL HOSPITAL BILL").replace("GRAND TOTAL", "Net bill amount") for x in first(*a)]  # noqa: E731
+
+
+def third_set():
+    """Written last. First run: 6 of 8 right, the other 2 stopped for an officer. The column rule in the prompt came from it."""
+    global OUT, A, CSS, CASES
+    second_set()
+    OUT = ROOT / "data/blind_cases_3"
+    A = {"room": "Room rent (twin sharing)", "nurse": "Nursing & monitoring", "doc": "Doctor visit charges", "med": "Pharmacy (IP issues)", "lab": "Lab & imaging", "glove": "Surgical gloves", "kit": "Admission kit", "surgeon": "Surgeon fees",
+         "ot": "Operation theatre rent", "iol": "IOL implant", "tel": "Telephone charges"}
+    CSS = "body{font:18px Georgia,serif;margin:60px;width:1080px;background:#fdfdfd;color:#333}table{width:100%;border-collapse:collapse;margin-top:30px}td,th{padding:10px 14px;text-align:left}tr:nth-child(even){background:#eee}.r{text-align:right}.top{border-bottom:4px double #333;padding-bottom:14px}.note{font:25px/1.7 cursive;color:#333}.card{padding:36px;border:1px solid #333;width:560px}"
+    rng, layouts = random.Random(77), ["twopage", "gst", "columns", "twopage", "gst", "columns", "twopage", "gst"]
+    days = [("2027-03-02", "2027-03-05"), ("2027-03-04", "2027-03-04"), ("2026-12-26", "2026-12-29"), ("2027-03-09", "2027-03-12"), ("2027-03-11", "2027-03-11"), ("2027-03-15", "2027-03-18"), ("2027-03-20", "2027-03-23"), ("2027-03-24", "2027-03-27")]
+    CASES = [(f"BN-{i + 1:02}", style, c[2], *when, c[5], c[6], c[7], [(k, 3 if k == "room" and when[0] != when[1] else q, r + rng.randrange(1, 9) * (5 if k in ("glove", "tel", "kit") else 50)) for k, q, r in c[8]], {k: v for k, v in c[9].items() if k != "advance"})
+             for i, (c, style, when) in enumerate(zip(CASES, layouts, days))]
+
+
+def fourth_set():
+    """Drawn after the direction check was fixed. See evals/cache/blind4_first_run.txt for its first run."""
+    global OUT, A, CSS, CASES, bill
+    third_set()
+    OUT, before = ROOT / "data/blind_cases_4", bill
+    A = {"room": "Accommodation - semi private", "nurse": "Nursing care", "doc": "Consultant visits", "med": "Medicines & consumables", "lab": "Pathology and radiology", "glove": "Examination gloves (pair)", "kit": "Patient admission kit", "surgeon": "Professional fee - surgeon",
+         "ot": "OT & equipment", "iol": "Intraocular lens", "tel": "Phone calls"}
+    CSS = "body{font:19px Verdana,sans-serif;margin:40px;width:1120px;background:#fff;color:#1a1a1a}table{width:100%;border-collapse:collapse;margin-top:22px;border:2px solid #000}th{background:#234;color:#fff}td,th{padding:8px;text-align:left;border-right:1px solid #aaa}.r{text-align:right}.top{background:#dfe9f5;padding:16px}.note{font:26px/1.6 cursive;color:#113}.card{padding:44px;background:#123;color:#fff;width:640px}"
+    rng, layouts = random.Random(4040), ["columns", "twopage", "gst", "columns", "twopage", "gst", "columns", "twopage"]
+    days = [("2027-04-02", "2027-04-06"), ("2027-04-05", "2027-04-05"), ("2026-12-30", "2027-01-03"), ("2027-04-08", "2027-04-10"), ("2027-04-12", "2027-04-12"), ("2027-04-14", "2027-04-19"), ("2027-04-16", "2027-04-18"), ("2027-04-21", "2027-04-24")]
+    CASES = [(f"BP-{i + 1:02}", style, c[2], *when, not c[5], c[6], c[7], [(k, (date.fromisoformat(when[1]) - date.fromisoformat(when[0])).days if k == "room" and when[0] != when[1] else q, r + rng.randrange(1, 9) * (5 if k in ("glove", "tel", "kit") else 50)) for k, q, r in c[8]], c[9])
+             for i, (c, style, when) in enumerate(zip(CASES, layouts, days))]
+    bill = lambda *a: [x.replace("Shanti Memorial Trust Hospital", "Lakeview Institute of Medical Sciences").replace("SMT-IP-", "LV").replace("FINAL HOSPITAL BILL", "DETAILED BILL OF SUPPLY") for x in before(*a)]  # noqa: E731
+
+
+def fifth_set():
+    """The honest number: run once, nothing changed because of it. evals/cache/blind5_first_run.txt is that run."""
+    global OUT, A, CSS, CASES, bill
+    fourth_set()
+    OUT, before = ROOT / "data/blind_cases_5", bill
+    A = {"room": "Ward stay (private)", "nurse": "Nursing services", "doc": "Physician rounds", "med": "Drugs - inpatient pharmacy", "lab": "Diagnostic tests", "glove": "Nitrile gloves", "kit": "Welcome kit", "surgeon": "Surgeon's fee",
+         "ot": "Operating theatre", "iol": "IOL (hydrophobic)", "tel": "Telephone"}
+    CSS = "body{font:20px Times New Roman,serif;margin:70px 40px;width:1100px;background:#fbfbf4;color:#222}table{width:100%;margin-top:26px;border-spacing:0}td,th{padding:6px 12px;text-align:left;border-bottom:1px solid #bbb}.r{text-align:right}.top{text-align:center;border:1px solid #444;padding:12px}.note{font:27px/1.8 cursive;color:#222}.card{padding:40px;border:2px dashed #444;width:600px}"
+    rng, layouts = random.Random(909), ["gst", "discount", "columns", "twopage", "gst", "discount", "gst", "columns"]
+    days = [("2027-05-03", "2027-05-06"), ("2027-05-06", "2027-05-06"), ("2026-12-28", "2027-01-01"), ("2027-05-10", "2027-05-15"), ("2027-05-11", "2027-05-11"), ("2027-05-17", "2027-05-19"), ("2027-05-20", "2027-05-24"), ("2027-05-25", "2027-05-28")]
+    CASES = [(f"BQ-{i + 1:02}", style, c[2], *when, not c[5], c[6], c[7], [(k, (date.fromisoformat(when[1]) - date.fromisoformat(when[0])).days if k == "room" and when[0] != when[1] else q, r + rng.randrange(1, 9) * (5 if k in ("glove", "tel", "kit") else 50)) for k, q, r in c[8]], c[9])
+             for i, (c, style, when) in enumerate(zip(CASES, layouts, days))]
+    bill = lambda *a: [x.replace("Lakeview Institute of Medical Sciences", "Dr. Kulkarni Hospital & Research Centre").replace("LV2", "KHR/2").replace("DETAILED BILL OF SUPPLY", "HOSPITALISATION BILL") for x in before(*a)]  # noqa: E731
+
+
 async def main():
     policies, index = json.loads((ROOT / "evals/cache/policies.json").read_text()), json.loads((OUT / "index.json").read_text())
     truth, sem, got, seen = json.loads((OUT / "expected.json").read_text()), asyncio.Semaphore(5), {}, []
@@ -136,9 +202,10 @@ async def main():
             jpeg = await asyncio.to_thread(lambda: pages.straighten(pages.render((OUT / cid / f).read_bytes())[0][0]))
             data, usage = await extract.read_page(jpeg)
             words = await asyncio.to_thread(pages.read_words, jpeg) if pages.needs_positions(data) else []
-            return {"file": f, "index": n, "id": f"p{n}", "data": data, "usage": usage, "words": words}
+            return {"file": f, "index": n, "id": f"p{n}", "data": data, "usage": usage, "words": words, "jpeg": jpeg}
     reads = await asyncio.gather(*[asyncio.gather(*[one(c["claim_id"], n, f) for n, f in enumerate(c["files"])]) for c in index])
-    (ROOT / "evals/cache/blind.json").write_text(json.dumps({c["claim_id"]: r for c, r in zip(index, reads)}, ensure_ascii=False))
+    reads = [[{k: v for k, v in r.items() if k != "jpeg"} for r in await second_look(list(rows))] for rows in reads]
+    (ROOT / f"evals/cache/{OUT.name}.json").write_text(json.dumps({c["claim_id"]: r for c, r in zip(index, reads)}, ensure_ascii=False))
     report(index, reads, policies, truth, got, seen)
 
 
@@ -159,7 +226,7 @@ def report(index, reads, policies, truth, got, seen):
     s = score(truth, got)
     out = {k: s[k] for k in ("claims", "payable_exact", "payable_mean_error_inr", "decision_accuracy", "claim_type_accuracy", "fraud_precision", "fraud_recall")} | {"fields": field_scores([(truth[c], got[c]) for c in truth])}
     out["wrong_amount_not_sent_to_officer"] = sum(c["expected"] != c["got"] and c["decision"] != "query" for c in s["cases"])
-    (ROOT / "evals/blind_results.json").write_text(json.dumps(out, indent=1))
+    (ROOT / f"evals/{OUT.name}_results.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out))
 
 
@@ -167,12 +234,24 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--draw", action="store_true")
     p.add_argument("--cached", action="store_true", help="score the saved readings again, no AI")
+    p.add_argument("--second", action="store_true", help="the second set")
+    p.add_argument("--third", action="store_true", help="the third set")
+    p.add_argument("--fourth", action="store_true", help="the fourth set")
+    p.add_argument("--fifth", action="store_true", help="the fifth set")
     a = p.parse_args()
+    if a.fifth:
+        fifth_set()
+    if a.fourth:
+        fourth_set()
+    if a.third:
+        third_set()
+    if a.second:
+        second_set()
     known = json.loads((ROOT / "evals/cache/policies.json").read_text())
     if a.draw:
         draw(known)
     elif a.cached:
-        rows, idx = json.loads((ROOT / "evals/cache/blind.json").read_text()), json.loads((OUT / "index.json").read_text())
+        rows, idx = json.loads((ROOT / f"evals/cache/{OUT.name}.json").read_text()), json.loads((OUT / "index.json").read_text())
         report(idx, [rows[c["claim_id"]] for c in idx], known, json.loads((OUT / "expected.json").read_text()), {}, [])
     else:
         asyncio.run(main())

@@ -1,5 +1,19 @@
 # Changelog
 
+## Hardening before the pilot: 26 December 2026
+- **Invitation only.** A new account sees nothing until an admin allows its email. Closing access works on the next click. Existing accounts are unchanged.
+- **Fast lane.** Claims with nothing unclear are listed together for sign-off, up to 20 at a time. A person still signs each one, and 1 clean claim in 20 is held back for a full check.
+- **Reading.** Sideways and upside-down pages are turned. Bills with quantity and rate columns, page totals and pages out of order are read correctly. A page with no bill number joins the bill it completes.
+- **Pages the wrong way up.** When the direction check is unsure, the page is read both ways and the readable one is kept.
+- **Invented bills.** A bill that adds up but cannot be confirmed by the second reader goes to an officer.
+- **Dates.** Dates such as 30/12/26 are turned into one form, and a two-digit year is no longer read as 1926. A date older than every rulebook goes to an officer. It used to stop the claim with an error.
+- **Fewer false fraud alarms.** A discount, advance or tax row that explains a difference to the rupee is no longer called a wrong total. A discount or tax charge still goes to an officer, because the policy does not say how to treat it.
+- **Duplicates.** A claim sent again keeps its first arrival time, so the original is not called a copy of its copy.
+- **Sum insured is per policy year (clause 1.3).** Earlier payments made here in the same year now count.
+- **Change request.** The claim type is in the decision reason for in-patient claims too, and day-care claims cite the 2027 rule. No amount changed.
+- **Newer AI models.** Azure retires both models on 14 April 2027 and may upgrade them by itself. The service now adapts to the newer kind.
+- Opening a claim is written to the audit trail.
+
 ## Pilot tools and AI safety: 25 December 2026
 - Batch upload, letters in English and Hindi together, missing papers request, pilot scorecard.
 - The policy number is read from the papers when nobody types it. Papers can be added later, and a claim sent back for papers opens again.

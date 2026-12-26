@@ -88,7 +88,7 @@ def test_clause_reading_without_ai_asks_the_officer():
 
 def test_two_readings_that_disagree_stop_the_suggestion():
     out = {"queries": [], "decision": "approve"}
-    pipeline._ask_officer(out, {"lines": [{"description": "Pharmacy", "verified": False, "second_reading": 900.0}], "bills": []}, [], {})
+    pipeline._ask_officer(out, {"bills": [{"adjusted": {}, "lines": [{"description": "Pharmacy", "verified": False, "second_reading": 900.0}]}]}, [], {})
     assert out["decision"] == "query" and "Pharmacy" in out["queries"][0]
 
 

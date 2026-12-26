@@ -5,6 +5,8 @@ from collections import Counter
 from datetime import timedelta
 from itertools import combinations
 
+from rapidfuzz.distance import Levenshtein
+
 from . import guard
 from .pages import labelled_amount, locate, row_amount
 from .rules import parse_date
@@ -38,10 +40,11 @@ def bill_key(number) -> str:
 
 def fingerprint(bill: dict) -> str | None:
     """Same hospital, dates and line amounts, so a re-numbered copy of a bill is still caught."""
-    if len(bill["lines"]) < 4:
+    few = len(bill["lines"]) < 4
+    if not bill["lines"] or few and not bill["patient_name"]:
         return None
     amounts = ",".join(f"{x['amount']:.2f}" for x in sorted(bill["lines"], key=lambda x: (x["description"], x["amount"])))
-    raw = f"{re.sub(r'[^a-z]', '', (bill['hospital'] or '').lower())}|{bill['admission_date']}|{amounts}"
+    raw = f"{re.sub(r'[^a-z]', '', (bill['hospital'] or '').lower())}|{bill['admission_date']}|{amounts}" + (f"|{re.sub(r'[^a-z]', '', bill['patient_name'].lower())}" if few else "")  # small package bills repeat between patients
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
@@ -78,6 +81,9 @@ def _off_by(group: list[dict]) -> float | None:
 def _join(groups: list[list[dict]]) -> list[list[dict]]:
     """A page whose bill number is missing or misread still belongs to a bill when together, and only together, they add up."""
     for a, b in combinations(groups, 2):
+        numbers = [next((bill_key(p["data"]["bill_number"]) for p in g if p["data"]["bill_number"]), "") for g in (a, b)]
+        if all(numbers) and Levenshtein.distance(*numbers) > 1:
+            continue
         alone = [_off_by(a), _off_by(b)]
         if (None in alone or max(alone) > 1) and (together := _off_by(a + b)) is not None and together <= 1:
             return _join([g for g in groups if g is not a and g is not b] + [sorted(a + b, key=lambda p: p["index"])])
@@ -109,10 +115,15 @@ def _bill(group: list[dict]) -> dict:
     if d["printed_total"] is not None and abs(sum(x["amount"] for x in lines) - d["printed_total"]) > 1 and abs(sum(second) - d["printed_total"]) <= 1:
         for x, amount in zip(lines, second):
             x["amount"] = amount
+    # One wrong digit in the second reading does not outweigh a bill that adds up to the rupee. Swapped rows also add up, so those still count as a doubt.
+    adds_up = d["printed_total"] is not None and abs(sum(x["amount"] for x in lines) - d["printed_total"]) <= 1
+    amounts = Counter(x["amount"] for x in lines)
     for x in lines:
+        if adds_up and x["second_reading"] not in (None, x["amount"]) and not amounts[x["second_reading"]]:
+            x["second_reading"] = x["amount"]
         x.update(box=locate(x["words"], x["amount"], x["description"]), verified=x["second_reading"] == x["amount"])
         del x["words"]
-    first = {k: next((p["data"][k] for p in group if p["data"][k]), None) for k in ("bill_number", "bill_date", "hospital", "admission_date")}
+    first = {k: next((p["data"][k] for p in group if p["data"][k]), None) for k in ("bill_number", "bill_date", "hospital", "admission_date", "patient_name")}
     bill = {**first, "bill_key": bill_key(first["bill_number"]), "lines": lines, "printed_total": d["printed_total"],
             "line_sum": round(sum(x["amount"] for x in lines), 2), "page_id": last["id"], "pages": [p["index"] for p in group],
             "total_box": locate(last["words"], d["printed_total"], "total") if d["printed_total"] is not None else None}
@@ -133,6 +144,36 @@ def _adjusted(bill: dict, words: list[dict]) -> dict:
             if abs(gap) > 1 and abs(sum(found[k] * ADJUSTMENTS[k][1] for k in some) - gap) <= 1:
                 return {k: found[k] for k in some}
     return {"discount": found["discount"]} if "discount" in found and abs(gap) <= 1 else {}
+
+
+def reread_helps(pages: list[dict], n: int, before: dict) -> bool:
+    """Page n now holds a new reading. Keep it only if fewer rupees are left unexplained than with the old one."""
+    def gap():
+        return sum(abs(b["printed_total"] - b["line_sum"]) for b in assemble(pages)["bills"] if total_is_off(b))
+    new, data = gap(), pages[n]["data"]
+    pages[n]["data"] = before
+    old = gap()
+    pages[n]["data"] = data
+    return new < old
+
+
+def doubtful(record: dict) -> list[str]:
+    """Items an officer must check: two readings disagree, or nothing on the whole bill could be confirmed. An AI can invent a bill that adds up."""
+    return [x["description"] for b in record["bills"] for x in b["lines"]
+            if not x["verified"] and (x["second_reading"] is not None or not any(y["verified"] for y in b["lines"]))]
+
+
+def dates_of(page: dict) -> tuple:
+    return tuple(parse_date(page["data"][k]) for k in ("admission_date", "discharge_date"))
+
+
+def odd_dates(pages: list[dict]) -> list[tuple[dict, set]]:
+    """Pages whose stay dates match no other document, each with the dates the others show."""
+    dated = [p for p in pages if p["data"]["doc_type"] in ("bill", "discharge") and all(dates_of(p)) and p["data"].get("source") != "backup"]
+    if len({dates_of(p) for p in dated}) < 2:
+        return []
+    out = [(p, {dates_of(o) for o in dated if o is not p and dates_of(o)[0] <= dates_of(o)[1]}) for p in dated]
+    return [(p, others) for p, others in out if dates_of(p) not in others]
 
 
 def total_is_off(bill: dict) -> bool:
@@ -181,4 +222,4 @@ def facts(record: dict, network, interpretation: dict | None = None) -> dict:
     discharge = f["discharge_date"].get("inferred") or f["discharge_date"]["value"]
     return {"admission_date": f["admission_date"]["value"], "discharge_date": discharge, "diagnosis": f["diagnosis"]["value"],
             "procedure": f["procedure"]["value"], "is_accident": record["is_accident"] or bool((interpretation or {}).get("is_accident")),
-            "discharge_text": record["discharge_text"], "lines": record["lines"], "network": network, "interpretation": interpretation}
+            "discharge_text": record["discharge_text"], "lines": record["lines"], "discount": sum(b["adjusted"].get("discount", 0) for b in record["bills"]), "network": network, "interpretation": interpretation}

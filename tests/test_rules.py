@@ -108,3 +108,23 @@ def test_claim_type_is_in_the_reason_for_the_2027_rules():
     assert pay(claim(dis="2027-01-10"), SMART)["reasons"][0].startswith("Day-care claim")
     assert "CR-2027.1" in pay(claim(dis="2027-01-10"), SMART)["clauses"]
     assert pay(claim(), SMART)["reasons"][0] == "In-patient claim"
+
+
+def test_hospital_discount_is_shared_and_never_paid_out():
+    r = pay(claim(discount=5000), SENIOR)
+    assert r["payable_amount"] == 36000
+    assert any("hospital discount" in x for x in r["reasons"])
+
+
+@pytest.mark.parametrize("printed,stay,iso", [("30/12/26", True, "2026-12-30"), ("05.04.2027", True, "2027-04-05"), ("02-Apr-2027", True, "2027-04-02"), ("1926-12-30", True, "2026-12-30"), ("2027-01-01", True, "2027-01-01"),
+                                              ("05/05/1938", False, "1938-05-05"), ("1938-05-05", False, "1938-05-05"), ("05/05/38", False, "1938-05-05"), ("unclear", True, "unclear"), (None, True, None)])
+def test_dates_as_printed_become_one_form(printed, stay, iso):
+    from copilot.rules import iso_date
+    assert iso_date(printed, stay) == iso
+
+
+def test_an_admission_date_older_than_every_rulebook_asks_an_officer():
+    from copilot.rules import adjudicate
+    out = adjudicate({"admission_date": "1926-12-30", "discharge_date": "1927-01-03", "diagnosis": "Fever", "lines": [{"description": "Pharmacy", "amount": 900, "category": "pharmacy"}]},
+                     {"plan": "SMART", "sum_insured": 500000, "dob": "1980-01-01", "start_date": "2024-01-01", "age": 46})
+    assert out["decision"] == "query" and "1926" in out["queries"][-1]

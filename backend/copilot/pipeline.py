@@ -75,7 +75,7 @@ async def worker():
         try:
             await process(claim)
         except asyncio.CancelledError:
-            await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "queued", "job.run_after": now()}, "$inc": {"job.attempts": -1}})
+            await db.claims.update_one({"_id": claim["_id"], "status": "processing", "job.worker": WORKER}, {"$set": {"status": "queued", "job.run_after": now()}, "$inc": {"job.attempts": -1}})
             raise
         except Exception as exc:
             await _failed(claim, exc)
@@ -194,9 +194,27 @@ async def _second_look(record: dict, rows: list[dict]) -> list[dict]:
             except ai.AIError:
                 continue
             used.append(usage)
-            if abs((data["printed_total"] or 0) - sum(x["amount"] for x in data["line_items"])) <= 1:
-                page["data"] = data
+            before, page["data"] = page["data"], data
+            views = _views(rows)
+            if not assemble.reread_helps(views, next(i for i, v in enumerate(views) if v["_id"] == page["_id"]), before):
+                page["data"] = before
+            else:
                 await db.pages.update_one({"_id": page["_id"]}, {"$set": {"data": data, "reread": True}})
+    return used + await _dates_again(rows)
+
+
+async def _dates_again(rows: list[dict]) -> list[dict]:
+    """One misread digit must not look like fraud. A new reading counts only when it matches another document."""
+    used = []
+    for page, others in assemble.odd_dates(rows):
+        try:
+            data, usage = await extract.read_page(await get_blob(page["blob"]), ai.reasoning_model())
+        except ai.AIError:
+            continue
+        used.append(usage)
+        if assemble.dates_of({"data": data}) in others:
+            page["data"].update({k: data[k] for k in ("admission_date", "discharge_date", "bill_date")})
+            await db.pages.update_one({"_id": page["_id"]}, {"$set": {"data": page["data"], "reread": True}})
     return used
 
 
@@ -299,15 +317,15 @@ def _ask_officer(result: dict, record: dict, rows: list[dict], claim: dict):
     for why, text in (("unavailable", "the AI was not available"), ("blocked", "the AI refused to read it")):
         if backup := [str(p["index"] + 1) for p in rows if p["data"].get("backup_reason") == why]:
             asks.append(f"Page {', '.join(backup)} was read by the backup reader because {text}. Check the values on the page")
-    unsure = [x["description"] for x in record["lines"] if not x["verified"] and x["second_reading"] is not None]
+    unsure = assemble.doubtful(record)
     if unsure:
-        asks.append(f"Two readings disagree on: {', '.join(unsure[:4])}. Correct or confirm the amount")
+        asks.append(f"Two readings do not agree on: {', '.join(unsure[:4])}. Correct or confirm the amount")
     if (claim.get("interpretation") or {}).get("manual"):
         asks.append("The AI did not check the policy wording. Check the diagnosis against clause 3.2 and the items against clause 5.1")
     for bill in record["bills"]:
         for kind, amount in bill["adjusted"].items():
             if kind != "advance":
-                asks.append(f"The bill shows a {'discount' if kind == 'discount' else 'tax charge'} of ₹{rules.inr(amount)}. The policy does not say how to treat it, so check the amount to pay")
+                asks.append(f"The bill shows a {'discount' if kind == 'discount' else 'tax charge'} of ₹{rules.inr(amount)}. {'Its share was taken off' if kind == 'discount' else 'The policy does not mention it'}, so check the amount to pay")
     if asks:
         result["queries"] += asks
         result["decision"] = "query"

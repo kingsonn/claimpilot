@@ -34,6 +34,9 @@ Officers: two senior, two mid-level, one new joiner, so we learn if it helps or 
 | Officers click Accept without looking | Every number opens its page. Warnings must be cleared with a reason | Send 5% of accepted claims for a second look during the pilot |
 | An honest patient is called a fraud | Signals only send a claim to an officer. Letters never mention fraud | Watch false alarms each week |
 | Policy wording is unclear | Assumptions are listed in the report | Starr Health to confirm them |
+| Azure retires our two AI models on 14 April 2027 | The service adapts to newer models, and three test sets compare a replacement in minutes | Order reserved capacity in South India for GPT-5.4 mini or GPT-5.1 by February. Pay-per-use in India has no successor today |
+| Someone outside the team signs up | Invitation only, checked on every request | Move to Starr's own sign-in |
+| Quick sign-off becomes automatic habit | Only clean claims up to ₹1,00,000, and 1 in 20 is held back | Compare the held-back claims with the rest each week |
 | Core system is slow or down | Retries, and an outbox that never loses or doubles a decision | A long outage delays payment, not decisions |
 | A document contains text aimed at the AI | The model fills in a fixed form and cannot set an amount. Page text is treated as data | A forged page can still carry false numbers, which is what fraud checks are for |
 | Scope changes | Rules are dated and tested | Shown by the change request |
@@ -49,6 +52,7 @@ Officers: two senior, two mid-level, one new joiner, so we learn if it helps or 
 | Officer names and emails for sign-in | Clerk, outside India. No claim data goes there | Replace with Starr's own sign-in for production |
 
 What to know:
+- Newer models such as GPT-6 Luna can be ordered from South India, but only with processing across Asia Pacific or worldwide. That breaks the rule above, so we use them only on made-up claims.
 - The Azure account already had "Global" deployments. Their resource is in South India, but Microsoft may process Global requests in any country. We did **not** use them, and created two regional ones instead.
 - The hosted demo runs on Emergent, and we have not confirmed that its servers are in India. It holds only synthetic claims. Real claims should run on the Docker install inside Starr's network or an Indian cloud region.
 - Before go-live: ask Microsoft to switch off human review of prompts for this resource, sign the data processing terms, and agree how long documents are kept. India's DPDP Act and IRDAI's outsourcing rules should be checked by Starr's legal team.
