@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Failed, Loading } from "@/components/bits";
 import { Toaster } from "@/components/ui/sonner";
 
-const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/scorecard", "Scorecard"], ["/evals", "Test results"]];
+const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/scorecard", "Scorecard"], ["/evals", "Test results"], ["/handwriting", "Handwriting"]];
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => get("/me") });
 

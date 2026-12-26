@@ -11,7 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 
-from . import assemble, assist, clauses, papers, pipeline, rules, scorecard
+from . import assemble, assist, clauses, papers, pipeline, rules, scorecard, settings
 from .access import current_member, require_admin
 from .soap_core import core
 from .store import audit, chain_ok, db, get_blob, new_id, now, only_one, put_blob
@@ -497,14 +497,14 @@ async def simulate(body: Simulation):
     changes = {"plans": {"SMART": {"room_pct": body.room_pct, "copay_pct": body.smart_copay_pct}, "FAMILY": {"room_limit": body.family_room_limit},
                          "SENIOR": {"room_limit": body.senior_room_limit, "copay_pct": body.senior_copay_pct}},
                **{k: getattr(body, k) for k in ("non_network_copay_pct", "copay_cap_pct", "specific_wait_months")}}
-    plans, claims_out = {}, []
+    plans, claims_out, ratio = {}, [], await settings.approve_ratio()
     for r in rows:
         record = {**r["record"], "lines": r["lines_raw"], "discharge_text": r["discharge_text"]}
         f = assemble.facts(record, r["effective_network"], r["interpretation"])
         dated = rules.ruleset_for(rules.parse_date(f["admission_date"]))
         start = dated if body.base == "dated" else next(x for x in rules.RULESETS if x.version == body.base)
-        before = rules.adjudicate(f, r["policy"], dated)
-        after = rules.adjudicate({**f, "network": False} if body.assume_non_network else f, r["policy"], rules.what_if(start, changes))
+        before = rules.adjudicate(f, r["policy"], dated, ratio)
+        after = rules.adjudicate({**f, "network": False} if body.assume_non_network else f, r["policy"], rules.what_if(start, changes), ratio)
         p = plans.setdefault(r["policy"]["plan"], {"plan": rules.PLANS[r["policy"]["plan"]].name, "claims": 0, "before": 0, "after": 0})
         p["claims"] += 1
         p["before"] += before["payable_amount"]

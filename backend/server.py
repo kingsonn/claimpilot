@@ -8,10 +8,10 @@ from starlette.middleware.cors import CORSMiddleware
 
 try:
     from backend.clerk_auth import clerk_router
-    from backend.copilot import access, api, hook, pipeline, scorecard, store
+    from backend.copilot import access, api, briefing, handwriting, hook, pipeline, scorecard, settings, store
 except ModuleNotFoundError:
     from clerk_auth import clerk_router
-    from copilot import access, api, hook, pipeline, scorecard, store
+    from copilot import access, api, briefing, handwriting, hook, pipeline, scorecard, settings, store
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -38,7 +38,7 @@ async def health():
     return {"status": "ok"}
 
 
-for r in (clerk_router, access.router, hook.router, api.router, scorecard.router):
+for r in (clerk_router, access.router, hook.router, api.router, scorecard.router, settings.router, briefing.router, handwriting.router):
     app.include_router(r)
 
 app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"])

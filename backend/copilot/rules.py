@@ -176,7 +176,7 @@ def claim_type(facts: dict, rules: Ruleset) -> str:
     return "daycare" if says_day_care(facts.get("discharge_text")) or (adm and adm == dis) else "inpatient"
 
 
-def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
+def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None, approve_ratio: D = APPROVE_RATIO) -> dict:
     """facts: admission_date, discharge_date, diagnosis, procedure, is_accident, discharge_text, room_rate, room_days,
     lines[{description, amount, category}], network, interpretation{waiting_condition, non_payable{desc: item}}."""
     adm = parse_date(facts.get("admission_date"))
@@ -252,7 +252,7 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
     elif paid <= 0:
         decision = "reject"
     else:
-        decision = "approve" if D(paid) >= billed * APPROVE_RATIO else "partial"
+        decision = "approve" if D(paid) >= billed * D(approve_ratio) else "partial"
     return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid,
             "billed_from_lines": float(billed), "lines": lines, "steps": steps, "copay": copay, "age_at_admission": age,
             "reasons": kind + (reasons or ["Payable as per policy (clause 2.1)"]), "clauses": sorted(clauses), "queries": queries, "notes": notes}

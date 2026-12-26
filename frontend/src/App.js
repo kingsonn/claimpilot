@@ -13,6 +13,7 @@ import AuditLog from "@/pages/AuditLog";
 import Team from "@/pages/Team";
 import Batch from "@/pages/Batch";
 import Scorecard from "@/pages/Scorecard";
+import Handwriting from "@/pages/Handwriting";
 
 const AuthPage = ({ children }) => <main className="flex min-h-screen items-center justify-center p-4">{children}</main>;
 const Root = () => (<><Show when="signed-in"><Shell /></Show><Show when="signed-out"><Signed /></Show></>);
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="simulator" element={<Simulator />} />
             <Route path="performance" element={<Performance />} />
             <Route path="evals" element={<Evals />} />
+            <Route path="handwriting" element={<Handwriting />} />
             <Route path="audit" element={<AuditLog />} />
             <Route path="team" element={<Team />} />
             <Route path="*" element={<Navigate to="/" replace />} />

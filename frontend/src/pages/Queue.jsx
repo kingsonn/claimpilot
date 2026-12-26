@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { FastLane } from "@/components/FastLane";
+import { Briefing } from "@/components/Briefing";
 import { ClaimType, Decision, Failed, Loading, PageHead, Panel, Tag } from "@/components/bits";
 import { UploadDialog } from "@/components/UploadDialog";
 import { get, inr, SYNC, when } from "@/lib/api";
@@ -44,6 +45,7 @@ export default function Queue() {
   return (
     <>
       <PageHead title="Claims queue" sub="Oldest first. Open a claim to see each amount next to the page it came from."><Button asChild variant="outline"><Link to="/batch" data-testid="batch-link"><FolderOpen /> Batch upload</Link></Button><UploadDialog /></PageHead>
+      <Briefing onFast={() => change(setView)("fast")} />
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap rounded-md border bg-card p-1" role="tablist">
           {VIEWS.map(([k, label]) => <button key={k} role="tab" aria-selected={view === k} onClick={() => change(setView)(k)} data-testid={`queue-view-${k}`} className={`rounded px-3 py-1.5 text-sm transition-colors ${view === k ? "bg-primary text-white" : "hover:bg-accent"}`}>{label}</button>)}

@@ -12,7 +12,7 @@ from datetime import timedelta
 from pymongo import ReturnDocument
 
 from . import ai, assemble, clauses, download, extract, fallback, fastlane, fraud, pages as page_tools, rules
-from . import papers
+from . import papers, settings
 from .soap_core import CoreFault, core
 from .store import audit, db, get_blob, new_id, now, put_blob
 
@@ -372,7 +372,7 @@ async def recompute(cid: str) -> dict:
     cleared = [s for s in signals if s["flag"] in claim.get("cleared_flags", [])]
     signals = [s for s in signals if s not in cleared]
     if policy:
-        result = rules.adjudicate(assemble.facts(record, network, claim.get("interpretation")), policy)
+        result = rules.adjudicate(assemble.facts(record, network, claim.get("interpretation")), policy, approve_ratio=await settings.approve_ratio())
     else:
         result = {"rules_version": None, "claim_type": "inpatient", "decision": "query", "payable_amount": 0, "lines": [], "steps": [], "clauses": [],
                   "billed_from_lines": record["fields"]["total_billed"]["value"] or 0, "copay": None, "age_at_admission": None, "notes": [],
