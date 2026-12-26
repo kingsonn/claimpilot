@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Failed, Loading, PageHead, Panel, Tag } from "@/components/bits";
 import { api, errorText, get, when } from "@/lib/api";
 
-const FIELDS = [["patient_name", "Patient name", "As written"], ["admission_date", "Admission date", "DD/MM/YYYY"], ["discharge_date", "Discharge date", "DD/MM/YYYY"], ["printed_total", "Bill total", "12,500"], ["diagnosis", "Diagnosis", "In English"]];
+const FIELDS = [["patient_name", "Patient name", "As written"], ["admission_date", "Admission date", "DD/MM/YYYY"], ["discharge_date", "Discharge date", "DD/MM/YYYY"], ["printed_total", "Bill total", "For example 12,500"], ["diagnosis", "Diagnosis", "In English"]];
 const pct = (v) => (v === null || v === undefined ? "–" : `${Math.round(v * 100)}%`);
 const RESULT = { right: "bg-emerald-100 text-emerald-900", wrong: "bg-rose-100 text-rose-900", missed: "bg-amber-200 text-amber-950" };
 const SAID = { right: "Right", wrong: "Wrong", missed: "Not read" };
@@ -29,7 +29,7 @@ const Add = ({ reload }) => {
         <Input ref={file} name="file" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.tif,.tiff" className="bg-card" data-testid="handwriting-file" />
         <Input name="note" maxLength={200} placeholder="What it is, for example: doctor's prescription, phone photo" data-testid="handwriting-note" />
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{FIELDS.map(([k, label, hint]) => <label key={k} className="text-xs text-muted-foreground">{label}<Input name={k} placeholder={hint} className="mt-1 h-9" data-testid={`handwriting-${k}`} /></label>)}</div>
-        <label className="block text-xs text-muted-foreground">Everything on the page, word for word (optional, gives a character score)<Textarea name="truth_text" maxLength={5000} rows={4} className="mt-1" data-testid="handwriting-truth-text" /></label>
+        <label className="block text-xs text-muted-foreground">Every word on the page, printed parts too, in order (optional, gives a character score)<Textarea name="truth_text" maxLength={5000} rows={4} className="mt-1" data-testid="handwriting-truth-text" /></label>
         <Button disabled={busy} data-testid="handwriting-submit">{busy ? "Sending…" : "Read and score"}</Button>
       </form>
     </Panel>
@@ -38,7 +38,7 @@ const Add = ({ reload }) => {
 
 const Summary = ({ s }) => (
   <Panel className="flex flex-wrap gap-x-10 gap-y-3 p-4" data-testid="handwriting-summary">
-    {[["Papers read", `${s.read} of ${s.papers}`, "summary-read"], ["Values read right", s.fields_checked ? `${s.fields_right} of ${s.fields_checked}` : "–", "summary-fields"], ["Characters right", s.text_papers ? `${pct(s.text_accuracy)} over ${s.text_papers}` : "–", "summary-text"]].map(([l, v, id]) => <div key={l}><div className="text-xs text-muted-foreground">{l}</div><div className="display num text-2xl font-extrabold" data-testid={id}>{v}</div></div>)}
+    {[["Papers read", `${s.read} of ${s.papers}`, "summary-read"], ["Values read right", s.fields_checked ? `${s.fields_right} of ${s.fields_checked}` : "–", "summary-fields"], ["Characters right (whole page typed)", s.text_papers ? `${pct(s.text_accuracy)} over ${s.text_papers}` : "–", "summary-text"]].map(([l, v, id]) => <div key={l}><div className="text-xs text-muted-foreground">{l}</div><div className="display num text-2xl font-extrabold" data-testid={id}>{v}</div></div>)}
     <div className="flex flex-wrap gap-2 self-end">{s.by_field.map((f) => <Tag key={f.label}>{f.label}: {f.right}/{f.checked}</Tag>)}</div>
   </Panel>
 );
@@ -71,6 +71,7 @@ const Detail = ({ id }) => {
 
 const Sample = ({ s, reload }) => {
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);
   const act = async (fn, text) => { try { await fn(); toast.success(text); reload(); } catch (err) { toast.error(errorText(err)); } };
   return (
     <>
@@ -78,7 +79,7 @@ const Sample = ({ s, reload }) => {
         <td><button onClick={() => setOpen(!open)} className="text-left font-semibold text-primary hover:underline" data-testid={`handwriting-open-${s.id}`}>{s.name}</button><div className="text-xs text-muted-foreground">{s.note || "No note"} · {s.by} · {when(s.at)}</div></td>
         <td data-testid={`handwriting-status-${s.id}`}>{s.status === "reading" ? <Tag>Reading…</Tag> : s.status === "failed" ? <Tag className="bg-rose-100 text-rose-900" title={s.error}>Could not read</Tag> : <span className="num font-semibold">{s.score.text_accuracy !== null ? `${pct(s.score.text_accuracy)} characters` : "–"}</span>}</td>
         <td><div className="flex flex-wrap gap-1">{s.score?.fields.map((f) => <Tag key={f.key} className={RESULT[f.result]} title={`You typed ${f.truth}. Read ${f.read ?? "nothing"}.`} data-testid={`handwriting-field-${s.id}-${f.key}`}>{f.label}: {SAID[f.result]}{f.result !== "right" && ` (${f.read ?? "–"})`}</Tag>)}</div></td>
-        <td className="whitespace-nowrap text-right"><Button size="sm" variant="ghost" onClick={() => act(() => api.post(`/handwriting/${s.id}/read-again`), "Reading again")} data-testid={`handwriting-again-${s.id}`}>Read again</Button><Button size="sm" variant="ghost" onClick={() => act(() => api.delete(`/handwriting/${s.id}`), "Removed")} data-testid={`handwriting-remove-${s.id}`}>Remove</Button></td>
+        <td className="whitespace-nowrap text-right"><Button size="sm" variant="ghost" onClick={() => act(() => api.post(`/handwriting/${s.id}/read-again`), "Reading again")} data-testid={`handwriting-again-${s.id}`}>Read again</Button>{sure ? <Button size="sm" variant="destructive" onClick={() => act(() => api.delete(`/handwriting/${s.id}`), "Removed")} autoFocus onBlur={() => setSure(false)} data-testid={`handwriting-remove-confirm-${s.id}`}>Remove for sure</Button> : <Button size="sm" variant="ghost" onClick={() => setSure(true)} data-testid={`handwriting-remove-${s.id}`}>Remove</Button>}</td>
       </tr>
       {open && <tr><td colSpan={4} className="p-0"><Detail id={s.id} /></td></tr>}
     </>

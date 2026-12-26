@@ -15,7 +15,7 @@ const Form = ({ current, reload }) => {
     setBusy(true);
     try {
       const { data } = await api.put("/settings/approval", { percent: Number(percent), reason });
-      toast.success(data.rechecked_claims ? `Saved. ${data.rechecked_claims} claims waiting for an officer are worked out again.` : "Saved");
+      toast.success(data.rechecked_claims ? `Saved. ${data.rechecked_claims} waiting claims changed label.` : "Saved. No waiting claim changed label.");
       setReason("");
       reload();
     } catch (err) { toast.error(errorText(err)); } finally { setBusy(false); }

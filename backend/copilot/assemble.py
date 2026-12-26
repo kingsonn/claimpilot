@@ -222,4 +222,4 @@ def facts(record: dict, network, interpretation: dict | None = None) -> dict:
     discharge = f["discharge_date"].get("inferred") or f["discharge_date"]["value"]
     return {"admission_date": f["admission_date"]["value"], "discharge_date": discharge, "diagnosis": f["diagnosis"]["value"],
             "procedure": f["procedure"]["value"], "is_accident": record["is_accident"] or bool((interpretation or {}).get("is_accident")),
-            "discharge_text": record["discharge_text"], "lines": record["lines"], "discount": sum(b["adjusted"].get("discount", 0) for b in record["bills"]), "network": network, "interpretation": interpretation}
+            "discharge_text": record["discharge_text"], "lines": record["lines"], "discount": sum((b.get("adjusted") or {}).get("discount", 0) for b in record["bills"]), "network": network, "interpretation": interpretation}

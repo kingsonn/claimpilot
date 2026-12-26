@@ -1,12 +1,12 @@
 """Desk-wide settings an admin may change. Every change is written to the audit trail with who, when, from, to and why."""
 from decimal import Decimal
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from . import rules
 from .access import current_member, require_admin
-from .store import audit, db, now
+from .store import audit, db, now, only_one
 
 router = APIRouter(prefix="/api/settings")
 DEFAULT_PERCENT = int(rules.APPROVE_RATIO * 100)
@@ -37,19 +37,17 @@ class ApprovalIn(BaseModel):
     reason: str = Field(min_length=5, max_length=300)
 
 
-async def _recompute(ids: list[str]):
-    from . import pipeline
-    for cid in ids:
-        await pipeline.recompute(cid)
-
-
 @router.put("/approval")
-async def set_approval(body: ApprovalIn, background: BackgroundTasks, admin: dict = Depends(require_admin)):
-    """Changes only suggestions still waiting for an officer. Decided claims keep what was signed."""
-    before = await approve_percent()
-    if body.percent != before:
-        await db.settings.update_one({"_id": "approval"}, {"$set": {"percent": body.percent, "by": admin["email"], "at": now().isoformat()}}, upsert=True)
-    await audit("system", "SYSTEM", admin["email"], "approval_share_changed", {"from": before, "to": body.percent, "reason": body.reason.strip()})
-    waiting = await db.claims.find({"status": "ready", "superseded": {"$ne": True}}, {"_id": 1}).to_list(10000) if body.percent != before else []
-    background.add_task(_recompute, [c["_id"] for c in waiting])
-    return {"percent": body.percent, "from": before, "rechecked_claims": len(waiting)}
+async def set_approval(body: ApprovalIn, admin: dict = Depends(require_admin)):
+    """Relabels only suggestions still waiting for an officer, and only between Approve and Pay part. No amount moves; decided claims keep what was signed."""
+    async with only_one("setting:approval"):
+        before = await approve_percent()
+        relabelled = 0
+        if body.percent != before:
+            await db.settings.update_one({"_id": "approval"}, {"$set": {"percent": body.percent, "by": admin["email"], "at": now().isoformat()}}, upsert=True)
+            label = {"$cond": [{"$gte": [{"$multiply": ["$result.payable_amount", 100]}, {"$multiply": ["$result.billed_from_lines", body.percent]}]}, "approve", "partial"]}
+            done = await db.claims.update_many({"status": "ready", "superseded": {"$ne": True}, "result.decision": {"$in": ["approve", "partial"]}, "result.payable_amount": {"$gt": 0}},
+                                               [{"$set": {"result.decision": label}}])
+            relabelled = done.modified_count
+        await audit("system", "SYSTEM", admin["email"], "approval_share_changed", {"from": before, "to": body.percent, "reason": body.reason.strip(), "relabelled": relabelled})
+    return {"percent": body.percent, "from": before, "rechecked_claims": relabelled}

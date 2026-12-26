@@ -7,7 +7,7 @@ import { get, inr } from "@/lib/api";
 
 const left = (h) => (h < 0 ? `${Math.round(-h)} h late` : h < 1 ? "under 1 h left" : `${Math.round(h)} h left`);
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString("en-CA");
 
 const Group = ({ id, icon: Icon, tone, title, count, extra, claims, show }) => (
   <div className="min-w-0 flex-1 p-4" data-testid={`briefing-${id}`}>

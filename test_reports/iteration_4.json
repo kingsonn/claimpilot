@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 4 covered three new features (Handwriting check, Approval share setting, Morning briefing) plus regression checks. New pytest suite /app/backend/tests/test_iter4_features.py: 15 of 17 pass. Handwriting: I uploaded 1 paper through the API, 1 through the UI and ran Read again once, so 3 AI reads in total. Each read finished in about 6s and got 3 of 3 fields Right (Sunita Devi / 12500 / Dengue fever). The validation errors work: 422 with no truth (the message shows as a toast in the UI), 422 for a bill total that is not a number, 415 for a non-image file, 401 with no token, 404 for an unknown id. The detail view shows the straightened 848x1264 JPEG and the read text. Remove soft-deletes the paper: it is gone from the list and returns 404. Approval share: default 95. Officer PUT gets 403. 49, 101 and a 3-character reason each get 422. The UI change to 100 shows the toast '81 claims waiting... worked out again' and the history row 95%->100% with who and why. At 100%, 17 ready 'Approve' claims whose payable was below the bill became 'Pay part' (CLM004, CLM017 seen in the UI). No payable amount changed, decided claims kept their decision and full-pay approvals stayed Approve. The setting was put back to 95 with reason 'restore after test'; the DB confirms percent=95 and the decisions match their earlier values. Officers do not see a Team link, and /team shows 'Only admins can open this page.' Briefing: the greeting uses the first name, and the line, counts and up to 5 links per group render (13 urgent / 20 quick / 0 due). Open fast lane switches to the Fast lane tab. Collapsing it stays collapsed after reload. Claim links open the claim page. GET /api/briefing gives 401 with no token and 403 for a waiting account. Regression: the queue, claim page and fast lane (50 pickable rows) load. The What-if simulator is BROKEN: POST /api/simulate returns 500 and the page sits on 'Loading…' forever.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/simulate", "issue": "500 KeyError 'adjusted' in assemble.facts() line 225: sum(b[\"adjusted\"].get(\"discount\",0) for b in record[\"bills\"]). Decided claims CLM001 and CLM002 were stored before the 'adjusted' key was added (commit 5f24a2d today), and only ready claims are recomputed. So every simulator run crashes, and the What-if page sits on 'Loading…' (React Query retries, then the Failed screen). Fix: b.get(\"adjusted\") or {} in assemble.facts, plus a one-off backfill or recompute of the record.bills of old claims. Other code that reads bill[\"adjusted\"] (assemble.py:180, 208; pipeline.py:326) has the same weakness for legacy rows.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/briefing", "issue": "quick.count (20) does not match the Fast lane tab total (22). The briefing leaves out claims waiting for papers (CR-04, CR-05), but the fast lane still lists them. So 'Open fast lane' shows 2 more claims than the briefing promised. Either drop waiting-for-papers claims from the fast lane (fastlane.blocks) or count them the same way in both places."},
+      {"endpoint": "GET /api/briefing", "issue": "`live = [... if c not in waiting]` compares whole dicts against a list, which gets slow fast (n·m) at the 20000-row cap. Use a set of ids."},
+      {"endpoint": "PUT /api/settings/approval", "issue": "The recompute runs the full pipeline.recompute, not just the label change. If anything else has changed since the claim was last worked out (sum insured already used, hospital network, fraud matches), payable amounts could change too, against the 'amount paid never changes' promise. That did not happen in this run. Also, two saves close together start two recompute tasks at once."},
+      {"endpoint": "POST /api/handwriting", "issue": "slow_down() runs before the file type check, so rejected non-image uploads count against the 10-per-minute limit. asyncio.create_task(_read) keeps no reference to the task, so it can be garbage-collected, and a restart leaves the row 'reading' until Read again is allowed after 5 minutes. _same() for printed_total calls float(read): if the model returns a string such as '12,500', a ValueError makes the whole read 'failed' instead of marking the field wrong."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Simulator page (/simulator)", "issue": "Never gets past 'Loading…' because POST /api/simulate returns 500 (see backend critical).", "selector": "/simulator", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Handwriting form", "issues": ["The Bill total placeholder '12,500' looks like a value already typed in. Use 'For example 12,500'.", "Remove deletes at once, with no confirmation.", "'Characters right' scores the whole page, including printed headers. An officer who types only the handwritten words gets 0% (seen: 0% over 1), which looks broken. Make the label clearer or score only the typed text."]},
+      {"screen": "Queue briefing", "issues": ["The panel fades in (class 'rise'), so screenshots taken right after load look washed out. Cosmetic only.", "The localStorage key uses the UTC date (toISOString), but the greeting uses local time. In IST before 05:30, a collapse is stored under yesterday's key."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter4_features.py", "/app/test_reports/pytest/iter4.xml"],
+  "action_items": [
+    "CRITICAL: Fix KeyError 'adjusted' in assemble.facts (use .get) and backfill or recompute the record.bills of legacy decided claims (CLM001, CLM002), so /api/simulate and the What-if page work again.",
+    "Make the briefing quick sign-off count match the Fast lane tab (claims waiting for papers are in the fast lane but not counted in the briefing).",
+    "Optional: on an approval share change, update only the decision label instead of a full recompute, so payable amounts cannot move."
+  ],
+  "critical_code_review_comments": [
+    "assemble.facts reads b['adjusted'] directly; old stored records do not have it, which breaks the simulator.",
+    "briefing.py uses dict membership against a list (c not in waiting); use ids.",
+    "handwriting.py: fire-and-forget create_task with no reference kept; float(read) can raise on a string total; the rate limit counts rejected uploads.",
+    "settings.py: background recompute of up to 10000 claims, run one after another, with no lock against two saves at once."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter4_features.py (new)"],
+  "success_rate": {"backend": "88% (15/17; failures: simulate 500, and briefing quick count vs fast lane mismatch)", "frontend": "90% (handwriting, approval, briefing flows all pass; simulator page broken)"},
+  "test_credentials": "admin+clerk_test@example.com / officer+clerk_test@example.com (Clerk dev, signed in with tickets). The waiting_iter3 account (access closed) is used for the 403 checks.",
+  "seed_data_creation": "Handwriting: 2 TEST_ samples were created and both soft-deleted (archived); no active samples are left. The approval share went 95->100->95 twice (API and UI), with history rows giving TEST_ reasons and 'restore after test'. It is now 95. A users row waiting_iter4+clerk_test@example.com was created by mistake and then deleted by email. The test now reuses waiting_iter3.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_iter4_features.py -n 0 -v (about 30s; makes 1 real Azure read; changes the approval share to 100 and restores it to 95 in a finally block). To sign in to the UI: python /tmp/mkticket.py admin officer writes /tmp/clerk_ticket_<name> (the helper imports from tests/backend_test.py). The simulator route is /simulator, not /what-if. Testids that work: handwriting-file, handwriting-note, handwriting-patient_name, handwriting-printed_total, handwriting-diagnosis, handwriting-truth-text, handwriting-submit, handwriting-row-/status-/open-/again-/remove-/field-<id>-<key>, handwriting-image, handwriting-read-text, summary-read/fields/text; approval-setting, approval-current, approval-percent, approval-reason, approval-save, approval-history; briefing, briefing-toggle, briefing-line, briefing-urgent/quick/due-soon(-count), briefing-open-fast.",
+  "rca of the issue": "Simulator 500: commit 5f24a2d added the bill discount ('adjusted') to assemble.facts. Ready claims get recomputed and so pick up the new key, but decided claims keep their old stored record.bills, which do not have 'adjusted'. /api/simulate replays every claim with a result, decided ones included, so it hits KeyError on CLM001 and CLM002. To reproduce: POST /api/simulate {} as any member gives 500, and the traceback in backend.err.log ends at assemble.py:225. Fix: read the key defensively and backfill old records."
+}

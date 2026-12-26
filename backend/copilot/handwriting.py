@@ -16,6 +16,7 @@ from .store import audit, db, get_blob, new_id, now, put_blob
 router = APIRouter(prefix="/api/handwriting")
 log = logging.getLogger("handwriting")
 FIELDS = {"patient_name": "Patient name", "admission_date": "Admission date", "discharge_date": "Discharge date", "printed_total": "Bill total", "diagnosis": "Diagnosis"}
+RUNNING: set[asyncio.Task] = set()
 LIST = {"_id": 1, "name": 1, "note": 1, "by": 1, "at": 1, "status": 1, "error": 1, "score": 1, "pages_in_file": 1, "read.handwritten": 1, "read.confidence": 1, "read.language": 1}
 
 
@@ -31,8 +32,8 @@ def _same(key: str, truth: str, read) -> bool:
     if key in ("admission_date", "discharge_date"):
         return rules.iso_date(truth, stay=True) == rules.iso_date(read, stay=True)
     if key == "printed_total":
-        want = pages.read_number(truth.replace(" ", ""))
-        return want is not None and read is not None and abs(float(read) - want) < 0.01
+        want, got = pages.read_number(truth.replace(" ", "")), pages.read_number(str(read).replace(" ", ""))
+        return want is not None and got is not None and abs(got - want) < 0.01
     if key == "patient_name":
         return _name(truth) == _name(read)
     return fuzz.ratio(_plain(truth), _plain(read)) >= 90
@@ -66,6 +67,12 @@ async def _read(sid: str):
         log.exception("handwriting %s", sid)
         result = {"status": "failed", "error": f"Reading stopped: {type(exc).__name__}"}
     await db.handwriting.update_one({"_id": sid}, {"$set": result})
+
+
+def _start(sid: str):
+    task = asyncio.create_task(_read(sid))
+    RUNNING.add(task)
+    task.add_done_callback(RUNNING.discard)
 
 
 def _summary(rows: list[dict]) -> dict:
@@ -110,7 +117,7 @@ async def add_sample(file: UploadFile = File(), note: str = Form("", max_length=
     await db.handwriting.insert_one({"_id": sid, "name": file.filename or "paper", "note": note.strip(), "by": member["email"], "at": now().isoformat(), "started_at": now().isoformat(), "status": "reading",
                                      "upload": await put_blob(data, file.filename or "paper"), "truth": {"text": truth_text, "fields": {k: v.strip() for k, v in fields.items()}}})
     await audit("system", "SYSTEM", member["email"], "handwriting_added", {"sample": sid, "name": file.filename})
-    asyncio.create_task(_read(sid))
+    _start(sid)
     return {"id": sid, "status": "reading"}
 
 
@@ -144,7 +151,7 @@ async def read_again(sid: str, member: dict = Depends(current_member)):
     if not done.modified_count:
         raise HTTPException(409, "It is already being read")
     await audit("system", "SYSTEM", member["email"], "handwriting_added", {"sample": sid, "again": True})
-    asyncio.create_task(_read(sid))
+    _start(sid)
     return {"id": sid, "status": "reading"}
 
 

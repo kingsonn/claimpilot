@@ -21,7 +21,14 @@ Own Azure deployments (South India), email and Google sign-in through managed Cl
 ## Hardening (26 December 2026)
 - Invite-only access, fast lane, sum insured per policy year, layout and direction fixes, date clean-up, officer hold for unconfirmed bills.
 - 118 unit tests, live hook 12 of 12, fifth unseen layout set 8 of 8 on its only run.
-- Open client question: "approve" is used when at least 95% is payable (gold set approvals include small deductions). The brief's wording says pay in full.
+- Open client question: "approve" is used when at least 95% is payable (gold set approvals include small deductions). The brief's wording says pay in full. An admin can now set this share to 100%.
+
+## Third release (26 December 2026)
+- Handwriting check (/handwriting): upload a real handwritten page and type what it says. It goes through the same straightening and reader as a claim. Each value is scored right, wrong or not read, with an optional character score for the whole page. Files are kept in GridFS, inside the insurer's database.
+- Approval share (Team page, admin only): what share of the bill counts as Approve (50 to 100%, starts at 95%). A reason is required and every change is in the audit log. A change relabels only claims waiting for an officer, between Approve and Pay part; amounts never move. The rules engine, simulator and test hook all use the setting.
+- Morning briefing (top of Queue): urgent claims (warnings, failed reads, past the 4-day limit), quick sign-offs with the total to pay, claims due within 24 hours, and the officer's own open claims.
+- Fixed: the simulator crashed on claims stored before bill discounts were recorded.
+- 122 unit tests pass; testing agent iteration 4 suite passes 17 of 17. Real handwriting is still unscored: only an AI-generated stand-in page was used.
 
 ## Not verified
 - Docker Compose install has not been run.

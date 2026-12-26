@@ -25,12 +25,13 @@ def _row(c: dict, t) -> dict:
 async def briefing(member: dict = Depends(current_member)):
     t = now()
     rows = await db.claims.find({"superseded": {"$ne": True}, "status": {"$in": ["queued", "processing", "ready", "failed"]}}, FIELDS).to_list(20000)
-    waiting = [c for c in rows if (c.get("papers_request") or {}).get("at") and not c["papers_request"].get("received_at")]
-    live = [_row(c, t) for c in rows if c not in waiting]
+    waiting = {c["_id"] for c in rows if (c.get("papers_request") or {}).get("at") and not c["papers_request"].get("received_at")}
+    every = [_row(c, t) for c in rows]
+    live = [r for r in every if r["id"] not in waiting]
     flagged = {c["_id"] for c in rows if c.get("signals") or c["status"] == "failed"}
     urgent = sorted([r for r in live if r["hours_left"] < 0 or r["id"] in flagged], key=lambda r: r["hours_left"])
     soon = sorted([r for r in live if 0 <= r["hours_left"] <= SOON.total_seconds() / 3600 and r["id"] not in flagged], key=lambda r: r["hours_left"])
-    quick = [r for r in live if r["status"] == "ready" and r["fast"]]
+    quick = [r for r in every if r["status"] == "ready" and r["fast"]]
     opened = {x["claim"] for x in await db.reviews.find({"by": member["email"]}, {"claim": 1}).to_list(20000)}
     mine = [r for r in live if r["status"] == "ready" and r["id"] in opened]
     since = t - timedelta(hours=24)
@@ -39,4 +40,4 @@ async def briefing(member: dict = Depends(current_member)):
             "urgent": {"count": len(urgent), "overdue": sum(r["hours_left"] < 0 for r in urgent), "claims": urgent[:SHOW]},
             "quick": {"count": len(quick), "amount": sum(r["payable_amount"] or 0 for r in quick), "claims": quick[:SHOW]},
             "due_soon": {"count": len(soon), "claims": soon[:SHOW]}, "mine": {"count": len(mine), "claims": mine[:SHOW]},
-            "rule": "Due 4 days after the claim was first received. Claims waiting for papers are left out."}
+            "rule": "Due 4 days after the claim was first received. Claims waiting for papers are left out of urgent and due."}
