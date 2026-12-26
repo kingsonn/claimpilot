@@ -13,6 +13,7 @@ REASONS = [
     (r"(.+) is within the (\d+)-month waiting period \(clause 3\.2\)", lambda m: f"{CONDITIONS.get(m[1].lower(), m[1])} के इलाज पर {m[2]} महीने की प्रतीक्षा अवधि अभी पूरी नहीं हुई है (धारा 3.2)"),
     (r"Limited to the sum insured ₹([\d,]+) \(clause 1\.3\)", r"भुगतान बीमा राशि ₹\1 तक सीमित है (धारा 1.3)"),
     (r"Day-care claim: .*", "डे-केयर दावा: 24 घंटे भर्ती रहना ज़रूरी नहीं है और कमरे के किराये की सीमा लागू नहीं हुई (2027 का नियम)"),
+    (r"In-patient claim", "अस्पताल में भर्ती का दावा"),
     (r"Payable as per policy \(clause 2\.1\)", "पॉलिसी के अनुसार देय (धारा 2.1)"),
     (r"Admission date could not be read", "भर्ती की तारीख पढ़ी नहीं जा सकी"),
     (r"No bill lines could be read", "बिल की मदें पढ़ी नहीं जा सकीं"),

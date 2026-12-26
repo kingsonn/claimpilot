@@ -3,9 +3,10 @@ import hashlib
 import re
 from collections import Counter
 from datetime import timedelta
+from itertools import combinations
 
 from . import guard
-from .pages import locate, row_amount
+from .pages import labelled_amount, locate, row_amount
 from .rules import parse_date
 
 FIELDS = {  # field -> (page keys to read, document types in order of trust)
@@ -65,7 +66,22 @@ def _bills(pages: list[dict]) -> tuple[list[dict], list[int]]:
             continue
         seen.add(sig)
         groups.setdefault(sig[0] or "NONE", []).append(p)
-    return list(groups.values()), repeated
+    return _join(list(groups.values())), repeated
+
+
+def _off_by(group: list[dict]) -> float | None:
+    """How far the largest printed total is from the items on these pages."""
+    totals = [p["data"]["printed_total"] for p in group if p["data"]["printed_total"] is not None]
+    return abs(max(totals) - sum(x["amount"] for p in group for x in p["data"]["line_items"])) if totals else None
+
+
+def _join(groups: list[list[dict]]) -> list[list[dict]]:
+    """A page whose bill number is missing or misread still belongs to a bill when together, and only together, they add up."""
+    for a, b in combinations(groups, 2):
+        alone = [_off_by(a), _off_by(b)]
+        if (None in alone or max(alone) > 1) and (together := _off_by(a + b)) is not None and together <= 1:
+            return _join([g for g in groups if g is not a and g is not b] + [sorted(a + b, key=lambda p: p["index"])])
+    return groups
 
 
 def _bill(group: list[dict]) -> dict:
@@ -75,16 +91,18 @@ def _bill(group: list[dict]) -> dict:
         tricked = guard.page_attack(p) is not None
         for x in d["line_items"]:
             # A page that tries to steer the AI may add charges, so only rows the second reader also finds are counted.
-            if tricked and row_amount(p["words"], x["description"]) != x["amount"]:
+            if tricked and row_amount(p["words"], x["description"], x["amount"]) != x["amount"]:
                 continue
             cat = x["category"]
             if cat == "room" and re.search(r"\bicu\b|intensive", f"{d['room_type'] or ''}", re.I):
                 cat = "icu"
             lines.append({"description": x["description"], "amount": x["amount"], "category": cat, "page_id": p["id"],
                           "room_rate": d["room_rate_per_day"], "room_days": d["room_days"],
-                          "second_reading": row_amount(p["words"], x["description"]), "words": p["words"]})
+                          "second_reading": row_amount(p["words"], x["description"], x["amount"]), "words": p["words"]})
     totals = [p for p in group if p["data"]["printed_total"] is not None]
-    last = totals[-1] if totals else group[-1]
+    # Pages arrive in any order and may carry a page total, so the bill's total is the one that fits, else the largest.
+    printed = sum(x["amount"] for x in lines)
+    last = next((p for p in totals if abs(p["data"]["printed_total"] - printed) <= 1), max(totals, key=lambda p: p["data"]["printed_total"])) if totals else group[-1]
     d = last["data"]
     # When the AI's rows do not add up but the positional reading does, the positional reading is right.
     second = [x["amount"] if x["second_reading"] is None else x["second_reading"] for x in lines]
@@ -98,7 +116,27 @@ def _bill(group: list[dict]) -> dict:
     bill = {**first, "bill_key": bill_key(first["bill_number"]), "lines": lines, "printed_total": d["printed_total"],
             "line_sum": round(sum(x["amount"] for x in lines), 2), "page_id": last["id"], "pages": [p["index"] for p in group],
             "total_box": locate(last["words"], d["printed_total"], "total") if d["printed_total"] is not None else None}
-    return {**bill, "fingerprint": fingerprint(bill)}
+    return {**bill, "fingerprint": fingerprint(bill), "adjusted": _adjusted(bill, [w for p in group for w in p["words"] or []] if len(group) == 1 else last["words"] or [])}
+
+
+ADJUSTMENTS = {"discount": (r"\b(discount|concession|rebate)\b", -1), "advance": (r"\b(advance|deposit|already paid|amount received)\b", -1), "tax": (r"\b(c?gst|sgst|igst|total tax)\b", 1)}
+
+
+def _adjusted(bill: dict, words: list[dict]) -> dict:
+    """Discount, advance or tax rows that explain, to the rupee, why the final figure is not the sum of the items."""
+    if bill["printed_total"] is None or not bill["lines"]:
+        return {}
+    found = {k: v for k, (rx, _) in ADJUSTMENTS.items() if (v := labelled_amount(words, rx))}
+    gap = bill["printed_total"] - bill["line_sum"]
+    for size in range(1, len(found) + 1):
+        for some in combinations(found, size):
+            if abs(gap) > 1 and abs(sum(found[k] * ADJUSTMENTS[k][1] for k in some) - gap) <= 1:
+                return {k: found[k] for k in some}
+    return {"discount": found["discount"]} if "discount" in found and abs(gap) <= 1 else {}
+
+
+def total_is_off(bill: dict) -> bool:
+    return bill["printed_total"] is not None and abs(bill["printed_total"] - bill["line_sum"]) > 1 and not bill["adjusted"]
 
 
 def assemble(pages: list[dict]) -> dict:
@@ -126,7 +164,7 @@ def assemble(pages: list[dict]) -> dict:
     lines = [x for b in bills for x in b["lines"]]
     total = round(sum(b["line_sum"] or b["printed_total"] or 0 for b in bills), 2)
     fields["total_billed"] = {"value": total or None, "page_id": bills[0]["page_id"] if bills else None, "box": bills[0]["total_box"] if bills else None,
-                              "confidence": 1 if bills and all(b["printed_total"] == b["line_sum"] for b in bills) else 0.5, "agree": 1, "of": 1}
+                              "confidence": 1 if bills and all(b["printed_total"] == b["line_sum"] or b["adjusted"] for b in bills) else 0.5, "agree": 1, "of": 1}
     discharge_text = " ".join(f"{p['data']['full_text']} {p['data']['english_translation'] or ''} {p['data']['day_care_phrase'] or ''}"
                               for p in pages if p["data"]["doc_type"] == "discharge")
     adm, dis = parse_date(fields["admission_date"]["value"]), parse_date(fields["discharge_date"]["value"])

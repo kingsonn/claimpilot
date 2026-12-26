@@ -1,0 +1,52 @@
+{
+ "claims-vision-in + claims-gpt4o-in": {
+  "vision": "claims-vision-in",
+  "reasoning": "claims-gpt4o-in",
+  "pages": 92,
+  "fields": {
+   "per_field": {
+    "patient_name": 1.0,
+    "admission_date": 1.0,
+    "discharge_date": 1.0,
+    "diagnosis": 1.0,
+    "total_billed": 1.0
+   },
+   "f1": 1.0
+  },
+  "claims": 20,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "tokens_per_claim": 14219,
+  "page_seconds_p50": 4.358,
+  "misses": []
+ },
+ "gpt-6-luna + gpt-6-luna": {
+  "vision": "gpt-6-luna",
+  "reasoning": "gpt-6-luna",
+  "pages": 92,
+  "fields": {
+   "per_field": {
+    "patient_name": 1.0,
+    "admission_date": 1.0,
+    "discharge_date": 1.0,
+    "diagnosis": 1.0,
+    "total_billed": 1.0
+   },
+   "f1": 1.0
+  },
+  "claims": 20,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "tokens_per_claim": 12287,
+  "page_seconds_p50": 4.48,
+  "misses": []
+ }
+}

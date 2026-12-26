@@ -10,6 +10,7 @@ import httpx
 USD_INR = 90.0
 # USD per 1M tokens (input, output); regional list price assumption, documented in docs/EVALS.md
 PRICES = {"claims-vision-in": (0.44, 1.76), "claims-gpt4o-in": (2.75, 11.0)}
+_thinking: set[str] = set()  # learnt from Azure's reply, so an automatic model upgrade does not stop the service
 _client: httpx.AsyncClient | None = None
 
 
@@ -61,13 +62,20 @@ def strict_schema(name: str, properties: dict) -> dict:
     return {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": schema}}
 
 
+def _style(model: str, max_tokens: int) -> dict:
+    """Newer models think before answering: they refuse a temperature and need room for the thinking."""
+    if model in _thinking:
+        return {"reasoning_effort": "low", "max_completion_tokens": max_tokens * 3}
+    return {"temperature": 0, "max_completion_tokens": max_tokens}
+
+
 async def chat(messages: list, model: str, response_format: dict | None = None, max_tokens: int = 4000, attempts: int = 5, timeout: float = 90):
     """Returns (content, usage). Retries 429/5xx/timeouts with backoff, honouring Retry-After."""
     if not os.environ.get("AZURE_API_KEY"):
         raise AIError("No AI key is set", retryable=False)
     breaker.check()
     url = os.environ["AZURE_OPENAI_ENDPOINT"].rstrip("/") + "/openai/v1/chat/completions"
-    body = {"model": model, "messages": messages, "temperature": 0, "max_completion_tokens": max_tokens}
+    body = {"model": model, "messages": messages, **_style(model, max_tokens)}
     if response_format:
         body["response_format"] = response_format
     started, last = time.monotonic(), "no attempt"
@@ -93,6 +101,11 @@ async def chat(messages: list, model: str, response_format: dict | None = None, 
             last = f"HTTP {r.status_code}"
             if r.status_code == 400 and re.search(r"content_filter|ResponsibleAI|jailbreak", r.text):
                 raise AIError("Azure's safety filter refused this content", retryable=False, blocked=True)
+            if r.status_code == 400 and "temperature" in body and "temperature" in r.text:
+                _thinking.add(model)
+                del body["temperature"]
+                body.update(_style(model, max_tokens))
+                continue
             if r.status_code not in (408, 409, 429) and r.status_code < 500:
                 raise AIError(f"Azure rejected the request ({last})", retryable=False)
             try:

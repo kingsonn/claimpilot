@@ -76,12 +76,44 @@ def _tilt(im: Image.Image) -> float:
     return float(best)
 
 
+def _flipped(im: Image.Image, engine) -> float | None:
+    """Share of the text lines that look upside down, judged by a small local model. None when there is too little text."""
+    small = im.copy()
+    small.thumbnail((1000, 1000))
+    a = np.array(small)[:, :, ::-1]
+    boxes, _ = engine.text_det(a)
+    wide = []
+    for q in boxes if boxes is not None else []:
+        (x0, y0), (x1, y1) = np.asarray(q).min(axis=0).astype(int), np.asarray(q).max(axis=0).astype(int)
+        if x1 - x0 > 2.5 * (y1 - y0) > 15:
+            wide.append(a[max(y0, 0):y1, max(x0, 0):x1])
+    if len(wide) < 5:
+        return None
+    _, labels, _ = engine.text_cls(sorted(wide, key=lambda c: -c.shape[1])[:24])
+    return sum(label == "180" for label, _ in labels) / len(labels)
+
+
+def upright(im: Image.Image) -> Image.Image:
+    """Phone photos often arrive sideways or upside down."""
+    engine = _engine()
+    try:
+        share = _flipped(im, engine)
+        if share is None:
+            side = im.transpose(Image.ROTATE_90)
+            share = _flipped(side, engine)
+            im = im if share is None else side
+    finally:
+        _engines.put(engine)
+    return im.transpose(Image.ROTATE_180) if share is not None and share > 0.6 else im
+
+
 def straighten(jpeg: bytes) -> bytes:
-    """A tilt of one degree is enough to shift bill amounts by a row, so pages are levelled before anyone reads them."""
-    im = Image.open(io.BytesIO(jpeg)).convert("RGB")
+    """A tilt of one degree is enough to shift bill amounts by a row, so pages are turned upright and levelled before anyone reads them."""
+    original = Image.open(io.BytesIO(jpeg)).convert("RGB")
+    im = upright(original)
     angle = _tilt(im)
     if abs(angle) < 0.15:
-        return jpeg
+        return jpeg if im is original else _jpeg(im)[0]
     return _jpeg(im.rotate(angle, resample=Image.BICUBIC, fillcolor=(255, 255, 255)))[0]
 
 
@@ -106,20 +138,49 @@ def needs_positions(data: dict) -> bool:
     return data["doc_type"] in ("bill", "discharge", "id")
 
 
-def row_amount(words: list[dict], label: str) -> float | None:
-    """The amount printed on the same row as a bill item, found by position only. Independent of the AI."""
+MONEY = re.compile(r"-?\s*(?:rs\.?|inr|₹)?\s*(\d{1,3}(?:[,.:]\d{2,3})+|\d+(?:[.:]\d{1,2})?)\s*[/=-]{0,2}", re.I)
+
+
+def read_number(text: str) -> float | None:
+    """The second reader often sees 9.000.00 or 12,500:00 for 9,000.00 and 12,500.00. Only the last two digits can be paise."""
+    m = MONEY.fullmatch(text.strip())
+    if not m:
+        return None
+    whole, _, tail = re.sub(r"[,:]", ".", m[1]).rpartition(".")
+    return float(f"{whole.replace('.', '')}.{tail}") if whole and len(tail) < 3 else float((whole + tail).replace(".", ""))
+
+
+def _row_numbers(words: list[dict], row: list[float]) -> list[tuple[float, float, float]]:
+    """(right edge, distance from the row's middle, value) of every plain number to the right on the same row."""
+    mid, height, out = (row[1] + row[3]) / 2, row[3] - row[1], []
+    for w in words:
+        value = read_number(w["text"])
+        gap = abs((w["box"][1] + w["box"][3]) / 2 - mid)
+        if value is not None and w["box"][0] > row[0] and gap < height * 0.6:
+            out.append((w["box"][2], gap, value))
+    return out
+
+
+def row_amount(words: list[dict], label: str, expect: float | None = None) -> float | None:
+    """The amount printed on the same row as a bill item, found by position only. Independent of the AI.
+    Bills with quantity and rate columns have several numbers on a row: the line amount is the last one."""
     want = _norm(label)
     row = next((w["box"] for w in words if _norm(w["text"]) == want), None)
-    if not row or not want:
+    found = _row_numbers(words, row) if row and want else []
+    if not found:
         return None
-    mid, height = (row[1] + row[3]) / 2, row[3] - row[1]
-    best = None
+    if expect is not None and any(v == expect for _, _, v in found):
+        return expect
+    edge = max(right for right, _, _ in found)
+    return min((x for x in found if x[0] > edge - 0.04), key=lambda x: x[1])[2]
+
+
+def labelled_amount(words: list[dict], pattern: str) -> float:
+    """The last number on the first row whose words match, for example a discount row. 0 when there is none."""
     for w in words:
-        m = re.fullmatch(r"(?:rs\.?|inr|₹)?\s*(\d[\d,]*(?:\.\d{1,2})?)", w["text"].strip(), re.I)
-        gap = abs((w["box"][1] + w["box"][3]) / 2 - mid)
-        if m and w["box"][0] > row[0] and gap < height * 0.6 and (best is None or gap < best[0]):
-            best = (gap, float(m[1].replace(",", "")))
-    return best[1] if best else None
+        if re.search(pattern, w["text"], re.I) and (found := _row_numbers(words, w["box"])):
+            return max(found)[2]
+    return 0.0
 
 
 def dhash(jpeg: bytes) -> str:

@@ -1,0 +1,21 @@
+# Copy this file to .github/workflows/ci.yml to run the tests and the Docker install on every push.
+name: tests
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: deploy/requirements.txt }
+      - run: pip install -r deploy/requirements.txt pytest
+      - run: pytest -q
+        env: { MONGO_URL: "mongodb://localhost:27017", DB_NAME: ci }
+      - run: python evals/run_evals.py --check
+        env: { MONGO_URL: "mongodb://localhost:27017", DB_NAME: ci }
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp deploy/env.example .env && docker compose up -d --build
+      - run: for i in $(seq 40); do curl -fs localhost:8080/api/health && exit 0; sleep 3; done; docker compose logs; exit 1

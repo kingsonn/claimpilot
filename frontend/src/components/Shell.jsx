@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router-dom";
 import { UserButton } from "@clerk/react";
 import { useQuery } from "@tanstack/react-query";
 import { get } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { Failed, Loading } from "@/components/bits";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -9,10 +10,20 @@ const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"
 
 export const useMe = () => useQuery({ queryKey: ["me"], queryFn: () => get("/me") });
 
+const Waiting = ({ me, retry }) => (
+  <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-4 p-6" data-testid="access-waiting">
+    <div className="flex items-center justify-between"><p className="display text-lg font-extrabold">Starr Claims</p><UserButton /></div>
+    <h1 className="text-3xl font-extrabold">{me.access === "waiting" ? "Ask an admin to let you in" : "Your access is closed"}</h1>
+    <p className="text-sm text-muted-foreground">Claims hold private health details, so only invited people can open them. Tell your admin you signed up as <b className="text-foreground">{me.email}</b>.</p>
+    <div><Button onClick={() => retry()} data-testid="access-check-again">Check again</Button></div>
+  </main>
+);
+
 export const Shell = () => {
   const me = useMe();
   if (me.isLoading) return <Loading />;
   if (me.isError) return <Failed text="We could not open your account. Refresh to try again." />;
+  if (me.data.access !== "active") return <Waiting me={me.data} retry={me.refetch} />;
   const links = me.data.role === "admin" ? [...LINKS, ["/audit", "Audit log"], ["/team", "Team"]] : LINKS;
   return (
     <div className="min-h-screen">

@@ -82,13 +82,13 @@ def test_strong_model_failing_keeps_the_first_reading():
 def test_clause_reading_without_ai_asks_the_officer():
     result = clauses.by_rules_only({"diagnosis": "Lens clouding", "lines": []}, "unavailable")
     out = {"queries": [], "decision": "approve"}
-    pipeline._ask_officer(out, {"lines": []}, [], {"interpretation": result})
+    pipeline._ask_officer(out, {"lines": [], "bills": []}, [], {"interpretation": result})
     assert out["decision"] == "query" and "3.2" in out["queries"][0]
 
 
 def test_two_readings_that_disagree_stop_the_suggestion():
     out = {"queries": [], "decision": "approve"}
-    pipeline._ask_officer(out, {"lines": [{"description": "Pharmacy", "verified": False, "second_reading": 900.0}]}, [], {})
+    pipeline._ask_officer(out, {"lines": [{"description": "Pharmacy", "verified": False, "second_reading": 900.0}], "bills": []}, [], {})
     assert out["decision"] == "query" and "Pharmacy" in out["queries"][0]
 
 

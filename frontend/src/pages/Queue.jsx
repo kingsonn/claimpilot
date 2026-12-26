@@ -5,11 +5,12 @@ import { FolderOpen } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { FastLane } from "@/components/FastLane";
 import { ClaimType, Decision, Failed, Loading, PageHead, Panel, Tag } from "@/components/bits";
 import { UploadDialog } from "@/components/UploadDialog";
 import { get, inr, SYNC, when } from "@/lib/api";
 
-const VIEWS = [["review", "To review"], ["flagged", "Needs a check"], ["working", "Being read"], ["decided", "Decided"], ["all", "All"]];
+const VIEWS = [["review", "To review"], ["fast", "Fast lane"], ["flagged", "Needs a check"], ["working", "Being read"], ["decided", "Decided"], ["all", "All"]];
 const SIZE = 50;
 
 const State = ({ c }) => {
@@ -29,7 +30,7 @@ const Row = ({ c }) => (
     <td className="num pr-3 text-right font-semibold">{inr(c.officer?.payable_amount ?? c.result?.payable_amount)}</td>
     <td className="pr-3"><State c={c} /></td>
     <td className="hidden pr-3 text-xs xl:table-cell">{c.signals?.map((s) => s.title).join(", ") || c.result?.queries?.[0] || c.error || ""}</td>
-    <td className="hidden pr-4 text-right text-xs text-muted-foreground md:table-cell">{when(c.received_at)}</td>
+    <td className="hidden pr-4 text-right text-xs text-muted-foreground md:table-cell">{when(c.received_at)}{c.status === "ready" && Date.now() - new Date(c.received_at) > 864e5 && <div className="mt-1 font-medium text-amber-800" data-testid={`late-${c.claim_id}`}>Waiting over a day</div>}</td>
   </tr>
 );
 
@@ -51,7 +52,7 @@ export default function Queue() {
         <Input value={q} onChange={(e) => change(setQ)(e.target.value)} placeholder="Claim, policy, patient or hospital" className="w-full bg-card sm:w-72" data-testid="queue-search-input" />
       </div>
       <Panel className="overflow-x-auto">
-        {list.isLoading ? <Loading /> : list.isError ? <Failed /> : list.data.claims.length === 0 ? <p className="p-10 text-sm text-muted-foreground" data-testid="queue-empty">No claims here.</p> : (
+        {view === "fast" && list.data ? <FastLane claims={list.data.claims} reload={list.refetch} /> : list.isLoading ? <Loading /> : list.isError ? <Failed /> : list.data.claims.length === 0 ? <p className="p-10 text-sm text-muted-foreground" data-testid="queue-empty">No claims here.</p> : (
           <table className="w-full text-sm" data-testid="claims-table">
             <thead><tr className="text-left text-xs text-muted-foreground [&>th]:py-2.5 [&>th]:pr-3 [&>th]:font-medium"><th className="pl-4">Claim</th><th>Patient</th><th className="hidden lg:table-cell">Hospital</th><th>Type</th><th className="!text-right">Billed</th><th className="!text-right">Payable</th><th>Suggestion</th><th className="hidden xl:table-cell">What to check</th><th className="hidden !pr-4 !text-right md:table-cell">Received</th></tr></thead>
             <tbody>{list.data.claims.map((c) => <Row key={c.id} c={c} />)}</tbody>

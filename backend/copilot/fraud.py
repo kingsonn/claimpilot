@@ -4,6 +4,7 @@ import re
 from rapidfuzz import fuzz
 
 from . import guard
+from .assemble import total_is_off
 from .rules import age_on, inr, parse_date
 
 LABELS = {"duplicate_bill": "Bill already used in another claim", "impossible_dates": "Dates that cannot be true",
@@ -63,7 +64,7 @@ def _dates(pages, record):
 
 
 def _totals(record):
-    bad = [b for b in record["bills"] if b["lines"] and b["printed_total"] is not None and abs(b["printed_total"] - b["line_sum"]) > 1]
+    bad = [b for b in record["bills"] if b["lines"] and total_is_off(b)]
     return [_signal("total_mismatch", f"Printed total ₹{inr(b['printed_total'])}, but the lines add up to ₹{inr(b['line_sum'])} "
                                       f"(difference ₹{inr(abs(b['printed_total'] - b['line_sum']))})", [b["page_id"]]) for b in bad[:1]]
 

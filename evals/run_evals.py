@@ -6,6 +6,7 @@
 import json
 import re
 import statistics
+import sys
 from collections import Counter
 from datetime import datetime, timezone
 
@@ -96,6 +97,8 @@ def main():
         for c in result[name]["after"]["cases"]:
             if not c["ok"]:
                 print("MISS", c)
+    if "--check" in sys.argv and not all(c["ok"] for name in ("gold", "change") for c in result[name]["after"]["cases"]):
+        sys.exit(1)
 
 
 if __name__ == "__main__":

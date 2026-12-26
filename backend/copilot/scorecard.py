@@ -16,12 +16,15 @@ BEAT = timedelta(seconds=20)
 @router.post("/claims/{cid}/seen", status_code=204)
 async def seen(cid: str, member: dict = Depends(current_member)):
     """Sent every 15 seconds while the claim is open and visible, so a forgotten tab adds nothing."""
-    if not await db.claims.count_documents({"_id": cid, "status": "ready"}):
+    claim = await db.claims.find_one({"_id": cid, "status": "ready"}, {"claim_id": 1})
+    if not claim:
         return
     t = now()
     gap = {"$subtract": [t, {"$ifNull": ["$last", t]}]}
     step = {"$cond": [{"$lte": [gap, BEAT / timedelta(milliseconds=1) * 2]}, {"$divide": [{"$min": [gap, BEAT / timedelta(milliseconds=1)]}, 1000]}, 0]}
-    await db.reviews.update_one({"_id": f"{cid}:{member['user_id']}"}, [{"$set": {"claim": cid, "by": member["email"], "last": t, "seconds": {"$add": [{"$ifNull": ["$seconds", 0]}, step]}}}], upsert=True)
+    first = await db.reviews.update_one({"_id": f"{cid}:{member['user_id']}"}, [{"$set": {"claim": cid, "by": member["email"], "last": t, "seconds": {"$add": [{"$ifNull": ["$seconds", 0]}, step]}}}], upsert=True)
+    if first.upserted_id:
+        await audit(cid, claim["claim_id"], member["email"], "claim_opened")
 
 
 async def seconds_on(cid: str, member: dict) -> int | None:

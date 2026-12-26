@@ -1,0 +1,142 @@
+{
+ "BL-01": {
+  "payable_amount": 35750,
+  "decision": "approve",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Geeta Menon",
+  "admission_date": "2027-01-11",
+  "discharge_date": "2027-01-14",
+  "diagnosis": "Acute gastroenteritis",
+  "total_billed": 36000
+ },
+ "BL-02": {
+  "payable_amount": 52615,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Anita Menon",
+  "admission_date": "2027-01-05",
+  "discharge_date": "2027-01-09",
+  "diagnosis": "Community acquired pneumonia",
+  "total_billed": 77950
+ },
+ "BL-03": {
+  "payable_amount": 39680,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Geeta Saxena",
+  "admission_date": "2026-12-20",
+  "discharge_date": "2026-12-24",
+  "diagnosis": "Dengue fever with thrombocytopenia",
+  "total_billed": 49750
+ },
+ "BL-04": {
+  "payable_amount": 40000,
+  "decision": "partial",
+  "claim_type": "daycare",
+  "fraud_flags": [],
+  "patient_name": "Venkat Pillai",
+  "admission_date": "2027-02-02",
+  "discharge_date": "2027-02-02",
+  "diagnosis": "Senile cataract, right eye",
+  "total_billed": 53520
+ },
+ "BL-05": {
+  "payable_amount": 8500,
+  "decision": "partial",
+  "claim_type": "daycare",
+  "fraud_flags": [],
+  "patient_name": "Naveen Das",
+  "admission_date": "2027-01-20",
+  "discharge_date": "2027-01-20",
+  "diagnosis": "Chronic kidney disease stage 5",
+  "total_billed": 10400
+ },
+ "BL-06": {
+  "payable_amount": 31360,
+  "decision": "partial",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Arvind Kulkarni",
+  "admission_date": "2027-01-15",
+  "discharge_date": "2027-01-19",
+  "diagnosis": "Acute bronchitis",
+  "total_billed": 44800
+ },
+ "BL-07": {
+  "payable_amount": 28843,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Rekha Bhatt",
+  "admission_date": "2027-01-08",
+  "discharge_date": "2027-01-10",
+  "diagnosis": "Migraine with aura",
+  "total_billed": 30300
+ },
+ "BL-08": {
+  "payable_amount": 26240,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "total_mismatch"
+  ],
+  "patient_name": "Naveen Joshi",
+  "admission_date": "2027-01-22",
+  "discharge_date": "2027-01-25",
+  "diagnosis": "Urinary tract infection",
+  "total_billed": 32800
+ },
+ "BL-09": {
+  "payable_amount": 34700,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "impossible_dates"
+  ],
+  "patient_name": "Anita Iyer",
+  "admission_date": "2027-01-18",
+  "discharge_date": "2027-01-21",
+  "diagnosis": "Viral fever",
+  "total_billed": 34700
+ },
+ "BL-10": {
+  "payable_amount": 29700,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "name_age_mismatch"
+  ],
+  "patient_name": "Prakash Bhatt",
+  "admission_date": "2027-01-12",
+  "discharge_date": "2027-01-15",
+  "diagnosis": "Acute gastritis",
+  "total_billed": 30600
+ },
+ "BL-11": {
+  "payable_amount": 35750,
+  "decision": "query",
+  "claim_type": "inpatient",
+  "fraud_flags": [
+   "duplicate_bill"
+  ],
+  "patient_name": "Geeta Menon",
+  "admission_date": "2027-01-11",
+  "discharge_date": "2027-01-14",
+  "diagnosis": "Acute gastroenteritis",
+  "total_billed": 36000
+ },
+ "BL-12": {
+  "payable_amount": 59900,
+  "decision": "approve",
+  "claim_type": "inpatient",
+  "fraud_flags": [],
+  "patient_name": "Naveen Iyer",
+  "admission_date": "2027-01-25",
+  "discharge_date": "2027-01-28",
+  "diagnosis": "Cellulitis of left leg",
+  "total_billed": 59900
+ }
+}

@@ -11,7 +11,7 @@ from datetime import timedelta
 
 from pymongo import ReturnDocument
 
-from . import ai, assemble, clauses, download, extract, fallback, fraud, pages as page_tools, rules
+from . import ai, assemble, clauses, download, extract, fallback, fastlane, fraud, pages as page_tools, rules
 from . import papers
 from .soap_core import CoreFault, core
 from .store import audit, db, get_blob, new_id, now, put_blob
@@ -29,7 +29,9 @@ def hospital_key(name: str | None) -> str:
 
 async def enqueue(claim_id: str, policy_number: str, source: str, files: list[dict], network=None, actor="system", batch: str | None = None) -> dict:
     """files: [{name, blob}] for uploads or [{name, url}] for the test hook."""
-    claim = {"_id": new_id(), "claim_id": claim_id, "policy_number": policy_number.strip().upper(), "source": source, "files": files,
+    # A claim sent again keeps its first arrival time, so it is never called a copy of a claim that came later.
+    earlier = await db.claims.find_one({"claim_id": claim_id}, {"received_at": 1}, sort=[("received_at", 1)])
+    claim = {"_id": new_id(), "claim_id": claim_id, "first_received_at": earlier["received_at"] if earlier else now(), "policy_number": policy_number.strip().upper(), "source": source, "files": files,
              "network": network, "network_source": "claim" if network is not None else None, "status": "queued", "stage": "Waiting",
              "progress": {"done": 0, "total": 0}, "received_at": now(), "job": {"run_after": now(), "attempts": 0}, "corrections": {},
              "version": 0, "superseded": False, "batch": batch}
@@ -85,12 +87,13 @@ async def _failed(claim: dict, exc: Exception):
     log.exception("claim %s failed", claim["claim_id"])
     attempts, final = claim["job"]["attempts"], isinstance(exc, (page_tools.BadFile, download.Refused))
     message = str(exc)[:300] if isinstance(exc, (page_tools.BadFile, download.Refused, ai.AIError, CoreFault)) else "Unexpected processing error"
+    mine = {"_id": claim["_id"], "status": "processing", "job.worker": WORKER}
     if final or attempts >= MAX_ATTEMPTS:
-        await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "failed", "stage": "Failed", "error": message, "failed_at": now()}})
+        await db.claims.update_one(mine, {"$set": {"status": "failed", "stage": "Failed", "error": message, "failed_at": now()}})
         await audit(claim["_id"], claim["claim_id"], "system", "processing_failed", {"error": message, "attempts": attempts})
         return
     wait = 5 * 2 ** (attempts - 1)
-    await db.claims.update_one({"_id": claim["_id"]}, {"$set": {"status": "queued", "stage": f"Retrying in {wait}s", "error": message,
+    await db.claims.update_one(mine, {"$set": {"status": "queued", "stage": f"Retrying in {wait}s", "error": message,
                                                                "job.run_after": now() + timedelta(seconds=wait)}})
     await audit(claim["_id"], claim["claim_id"], "system", "processing_retry", {"error": message, "attempt": attempts, "wait_seconds": wait})
 
@@ -181,7 +184,7 @@ async def _second_look(record: dict, rows: list[dict]) -> list[dict]:
     """Before accusing a bill of a wrong total, a stronger model in the same region reads that page again."""
     used = []
     for bill in record["bills"]:
-        if bill["printed_total"] is None or abs(bill["printed_total"] - bill["line_sum"]) <= 1:
+        if not assemble.total_is_off(bill):
             continue
         for page in [p for p in rows if p["index"] in bill["pages"]]:
             if page["data"].get("source") == "backup":
@@ -246,14 +249,17 @@ async def process(claim: dict):
         "usage": {"cost_inr": round(sum(u["cost_inr"] for u in usages), 3), "calls": len(usages),
                   "tokens_in": sum(u["tokens_in"] for u in usages), "tokens_out": sum(u["tokens_out"] for u in usages)}}})
     await db.bill_index.update_many({"claim": cid}, {"$set": {"active": False}})
-    index = [{"_id": f"{cid}-{i}", "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": claim["received_at"], "hospital": b["hospital"],
+    index = [{"_id": f"{cid}-{i}", "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": first_seen(claim), "hospital": b["hospital"],
               **{k: b[k] for k in ("bill_number", "bill_key", "fingerprint")}} for i, b in enumerate(record["bills"])]
     for row in index:
         await db.bill_index.replace_one({"_id": row["_id"]}, row, upsert=True)
+    await db.bill_index.update_many({"claim_id": claim["claim_id"], "claim": {"$ne": cid}}, {"$set": {"active": False}})
     result = await recompute(cid)
     lap("rules_and_fraud")
     timing["total"] = sum(timing.values())
-    await db.claims.update_one({"_id": cid}, {"$set": {"status": "ready", "stage": "Ready", "ready_at": now(), "timing": timing, "error": None}})
+    done = await db.claims.update_one({"_id": cid, "status": "processing", "job.worker": WORKER}, {"$set": {"status": "ready", "stage": "Ready", "ready_at": now(), "timing": timing, "error": None}})
+    if not done.modified_count:
+        return  # another worker took over while this one was stuck, and it reports the result
     await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"][k] for k in ("decision", "payable_amount", "claim_type", "rules_version", "reasons", "clauses")}
                 | {"fraud_flags": [s["flag"] for s in result["signals"]]})
     for later in await _matches(claim, record, later=True):
@@ -261,12 +267,16 @@ async def process(claim: dict):
             await recompute(later["claim"])
 
 
+def first_seen(claim: dict):
+    return claim.get("first_received_at") or claim["received_at"]
+
+
 async def _matches(claim: dict, record: dict, later=False) -> list[dict]:
     keys = [k for k in {b["bill_key"] for b in record["bills"]} if k]
     prints = [k for k in {b["fingerprint"] for b in record["bills"]} if k]
     if not keys and not prints:
         return []
-    return await db.bill_index.find({"active": True, "claim_id": {"$ne": claim["claim_id"]}, "received_at": {"$gt" if later else "$lt": claim["received_at"]},
+    return await db.bill_index.find({"active": True, "claim_id": {"$ne": claim["claim_id"]}, "received_at": {"$gt" if later else "$lt": first_seen(claim)},
                                      "$or": [{"bill_key": {"$in": keys}}, {"fingerprint": {"$in": prints}}]}, {"_id": 0}).to_list(20)
 
 
@@ -294,9 +304,33 @@ def _ask_officer(result: dict, record: dict, rows: list[dict], claim: dict):
         asks.append(f"Two readings disagree on: {', '.join(unsure[:4])}. Correct or confirm the amount")
     if (claim.get("interpretation") or {}).get("manual"):
         asks.append("The AI did not check the policy wording. Check the diagnosis against clause 3.2 and the items against clause 5.1")
+    for bill in record["bills"]:
+        for kind, amount in bill["adjusted"].items():
+            if kind != "advance":
+                asks.append(f"The bill shows a {'discount' if kind == 'discount' else 'tax charge'} of ₹{rules.inr(amount)}. The policy does not say how to treat it, so check the amount to pay")
     if asks:
         result["queries"] += asks
         result["decision"] = "query"
+
+
+def policy_year(start, day) -> tuple | None:
+    """First and last day of the policy year that contains this day."""
+    if not start or not day or day < start:
+        return None
+    years = day.year - start.year - ((day.month, day.day) < (start.month, start.day))
+    return rules.add_months(start, 12 * years), rules.add_months(start, 12 * (years + 1))
+
+
+async def left_this_year(claim: dict, admission) -> tuple[float, float] | None:
+    """Clause 1.3 limits a whole policy year, so what was already paid on this policy counts. (paid, left)"""
+    policy = claim.get("policy")
+    year = policy_year(rules.parse_date(policy["start_date"]), rules.parse_date(admission)) if policy else None
+    if not year:
+        return None
+    others = await db.claims.find({"policy_number": claim["policy_number"], "status": "decided", "superseded": {"$ne": True}, "claim_id": {"$ne": claim["claim_id"]}, "officer.decision": {"$in": ["approve", "partial"]}},
+                                  {"officer.payable_amount": 1, "record.fields.admission_date.value": 1}).to_list(1000)
+    paid = sum(o["officer"]["payable_amount"] for o in others if (d := rules.parse_date(o["record"]["fields"]["admission_date"]["value"])) and year[0] <= d < year[1])
+    return paid, max(policy["sum_insured"] - paid, 0)
 
 
 async def recompute(cid: str) -> dict:
@@ -326,6 +360,12 @@ async def recompute(cid: str) -> dict:
                   "billed_from_lines": record["fields"]["total_billed"]["value"] or 0, "copay": None, "age_at_admission": None, "notes": [],
                   "reasons": [], "queries": [f"Policy {claim['policy_number']} was not found in the core system" if claim["policy_number"] else "No policy number was found on the papers"]}
     _ask_officer(result, record, rows, claim)
+    used = await left_this_year(claim, record["fields"]["admission_date"]["value"])
+    if used and used[0]:
+        advice.append(f"₹{rules.inr(used[0])} was already paid on this policy in the same policy year. ₹{rules.inr(used[1])} of the sum insured is left (clause 1.3).")
+        if result["payable_amount"] > used[1]:
+            result["queries"].append(f"Only ₹{rules.inr(used[1])} of the sum insured is left this policy year (clause 1.3)")
+            result["decision"] = "query"
     if signals:
         result["decision"] = "query"
         result["clauses"] = sorted({*result["clauses"], "7.4"})
@@ -337,6 +377,8 @@ async def recompute(cid: str) -> dict:
     out = {"result": result, "signals": signals, "cleared_signals": cleared, "advice": advice, "effective_network": network, "network_from": source,
            "record": {k: record[k] for k in ("fields", "bills", "repeated_pages", "is_accident")}, "lines_raw": record["lines"],
            "discharge_text": record["discharge_text"], "missing_papers": papers.missing({"result": result, "signals": signals, "bad_files": claim.get("bad_files")}, rows)}
+    out["fast_lane_blocks"] = fastlane.blocks(claim, out, rows)
+    out["fast_lane"] = not out["fast_lane_blocks"]
     await db.claims.update_one({"_id": cid}, {"$set": out})
     return out
 

@@ -202,8 +202,11 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
             clauses.add("1.3")
             payable = cap
 
+    kind = ["In-patient claim"] if rules.day_care else []
     if ctype == "daycare":
-        reasons.insert(0, "Day-care claim: no 24-hour stay needed, room-rent capping not applied")
+        if not exclusion:
+            clauses.add("CR-2027.1")
+        kind = ["Day-care claim: no 24-hour stay needed, room-rent capping not applied"]
         if not re.search(DAY_CARE_LIST, condition_text, re.I):
             notes.append("Same-day or day-care stay, but the procedure is not on the client's day-care list. Please confirm.")
     elif adm and adm == parse_date(facts.get("discharge_date")):
@@ -222,7 +225,7 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None) -> dict:
         decision = "approve" if D(paid) >= billed * APPROVE_RATIO else "partial"
     return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid,
             "billed_from_lines": float(billed), "lines": lines, "steps": steps, "copay": copay, "age_at_admission": age,
-            "reasons": reasons or ["Payable as per policy (clause 2.1)"], "clauses": sorted(clauses), "queries": queries, "notes": notes}
+            "reasons": kind + (reasons or ["Payable as per policy (clause 2.1)"]), "clauses": sorted(clauses), "queries": queries, "notes": notes}
 
 
 def _lines(facts, plan, sum_insured, ctype, interp, clauses) -> list[dict]:

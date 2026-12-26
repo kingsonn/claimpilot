@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api", dependencies=[Depends(current_member)])
 LIST_FIELDS = {"claim_id": 1, "policy_number": 1, "source": 1, "status": 1, "stage": 1, "progress": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "error": 1,
                "result.decision": 1, "result.payable_amount": 1, "result.claim_type": 1, "result.billed_from_lines": 1, "result.queries": 1, "signals.flag": 1,
                "signals.title": 1, "officer": 1, "core": 1, "record.fields.patient_name.value": 1, "record.fields.hospital.value": 1,
-               "record.fields.admission_date.value": 1, "record.fields.diagnosis.value": 1, "policy.plan": 1, "batch": 1, "files.name": 1, "papers_request.at": 1, "papers_request.received_at": 1}
+               "record.fields.admission_date.value": 1, "record.fields.diagnosis.value": 1, "policy.plan": 1, "batch": 1, "files.name": 1, "fast_lane": 1, "version": 1, "result.reasons": 1, "missing_papers.name.en": 1, "papers_request.at": 1, "papers_request.received_at": 1}
 MAX_FILE = 25 * 1024 * 1024
 
 
@@ -68,9 +68,9 @@ async def store_files(files: list[UploadFile], taken: set[str] = frozenset()) ->
 
 
 @router.get("/claims")
-async def list_claims(view: Literal["review", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", batch: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
+async def list_claims(view: Literal["review", "fast", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", batch: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
     query = {"superseded": {"$ne": True}}
-    query |= {"review": {"status": "ready"}, "flagged": {"status": "ready", "result.decision": "query"}, "working": {"status": {"$in": ["queued", "processing", "failed"]}},
+    query |= {"review": {"status": "ready"}, "fast": {"status": "ready", "fast_lane": True}, "flagged": {"status": "ready", "result.decision": "query"}, "working": {"status": {"$in": ["queued", "processing", "failed"]}},
               "decided": {"status": "decided"}, "all": {}}[view]
     if claim_type in ("inpatient", "daycare"):
         query["result.claim_type"] = claim_type
@@ -79,7 +79,7 @@ async def list_claims(view: Literal["review", "flagged", "working", "decided", "
     if q.strip():
         rx = {"$regex": re.escape(q.strip()), "$options": "i"}
         query["$or"] = [{k: rx} for k in ("claim_id", "policy_number", "record.fields.patient_name.value", "record.fields.hospital.value")]
-    rows = await db.claims.find(query, LIST_FIELDS).sort("received_at", 1 if view in ("review", "flagged") else -1).skip(skip).limit(limit).to_list(limit)
+    rows = await db.claims.find(query, LIST_FIELDS).sort("received_at", 1 if view in ("review", "fast", "flagged") else -1).skip(skip).limit(limit).to_list(limit)
     return {"total": await db.claims.count_documents(query), "claims": [out(r) for r in rows]}
 
 
@@ -255,6 +255,52 @@ class DecisionIn(BaseModel):
     reason: str = Field("", max_length=1000)
 
 
+async def save_decision(claim: dict, member: dict, action: str, decision: str, amount: int, reason: str, fast: bool = False) -> dict:
+    """The version check means two officers can never both decide the same claim."""
+    cid, r, version = claim["_id"], claim["result"], claim["version"] + 1
+    if decision in ("approve", "partial"):
+        used = await pipeline.left_this_year(claim, claim["record"]["fields"]["admission_date"]["value"])
+        if used and amount > used[1]:
+            raise HTTPException(409, f"Only ₹{rules.inr(used[1])} of the sum insured is left this policy year. Change the amount.")
+    officer = {"action": action, "decision": decision, "payable_amount": amount, "reason": reason, "by": member["email"], "name": member["name"], "at": now(), "fast_lane": fast,
+               "review_seconds": await scorecard.seconds_on(cid, member), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
+    only = {"status": "ready", "fast_lane": True} if fast else {}
+    done = await db.claims.update_one({"_id": cid, "version": claim["version"], **only}, {"$set": {"status": "decided", "officer": officer, "version": version, "decided_at": now(),
+                                                                                                "core": {"state": "pending", "reference": None, "at": now()}}})
+    if not done.modified_count:
+        raise HTTPException(409, "Someone else changed this claim. Reload it and check.")
+    await pipeline.queue_for_core(cid)
+    await audit(cid, claim["claim_id"], member["email"], "decision_overridden" if action == "override" else "decision_approved",
+                {"decision": decision, "payable_amount": amount, "reason": reason, "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "version": version, "fast_lane": fast})
+    return officer
+
+
+class SignOff(BaseModel):
+    id: str = Field(max_length=64)
+    version: int
+    payable_amount: int
+
+
+class SignOffs(BaseModel):
+    claims: list[SignOff] = Field(min_length=1, max_length=20)
+
+
+@router.post("/fast-lane/sign-off")
+async def sign_off(body: SignOffs, member: dict = Depends(current_member)):
+    """Accepts clean claims together. Each is checked again here, so one that changed since the list was drawn is left alone."""
+    out_rows = []
+    for item in {x.id: x for x in body.claims}.values():
+        claim = await db.claims.find_one({"_id": item.id})
+        try:
+            if not claim or claim["status"] != "ready" or not claim.get("fast_lane") or claim["version"] != item.version or claim["result"]["payable_amount"] != item.payable_amount:
+                raise HTTPException(409, "Changed or already decided. Open it and check.")
+            await save_decision(claim, member, "approve", claim["result"]["decision"], claim["result"]["payable_amount"], "", fast=True)
+            out_rows.append({"id": item.id, "ok": True})
+        except HTTPException as exc:
+            out_rows.append({"id": item.id, "ok": False, "claim_id": claim and claim["claim_id"], "error": exc.detail})
+    return {"signed": sum(x["ok"] for x in out_rows), "results": out_rows}
+
+
 @router.post("/claims/{cid}/decision")
 async def decide(cid: str, body: DecisionIn, member: dict = Depends(current_member)):
     claim = await load_open(cid)
@@ -273,17 +319,9 @@ async def decide(cid: str, body: DecisionIn, member: dict = Depends(current_memb
             raise HTTPException(422, "A rejection pays ₹0; an approval pays more than ₹0")
         if amount > (r["billed_from_lines"] or 0):
             raise HTTPException(422, "The amount cannot be more than the bill")
-    version = body.version + 1
-    officer = {"action": body.action, "decision": decision, "payable_amount": amount, "reason": body.reason.strip(), "by": member["email"], "name": member["name"], "at": now(),
-               "review_seconds": await scorecard.seconds_on(cid, member), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
-    done = await db.claims.update_one({"_id": cid, "version": body.version}, {"$set": {"status": "decided", "officer": officer, "version": version, "decided_at": now(),
-                                                                                     "core": {"state": "pending", "reference": None, "at": now()}}})
-    if not done.modified_count:
+    if claim["version"] != body.version:
         raise HTTPException(409, "Someone else changed this claim. Reload it and check.")
-    await pipeline.queue_for_core(cid)
-    await audit(cid, claim["claim_id"], member["email"], "decision_overridden" if body.action == "override" else "decision_approved",
-                {"decision": decision, "payable_amount": amount, "reason": body.reason.strip(), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "version": version})
-    return officer
+    return await save_decision(claim, member, body.action, decision, amount, body.reason.strip())
 
 
 @router.post("/claims/{cid}/core-retry")
@@ -391,7 +429,8 @@ async def metrics():
     return {"status": Counter(r["status"] for r in rows), "engine_decisions": Counter(r["result"]["decision"] for r in rows if r.get("result")),
             "flags": Counter(s["flag"] for r in rows for s in r.get("signals", [])), "minutes_to_ready": _minutes(live, "received_at", "ready_at"),
             "hours_to_decision": round((_minutes(decided, "received_at", "decided_at") or 0) / 60, 2) if decided else None,
-            "overrides": sum(1 for r in decided if r["officer"]["action"] == "override"), "decided": len(decided),
+            "overrides": sum(1 for r in decided if r["officer"]["action"] == "override"), "decided": len(decided), "within_day": sum((r["decided_at"] - r["received_at"]) <= timedelta(days=1) for r in decided),
+            "waiting": sum(r["status"] == "ready" for r in rows), "late": sum(r["status"] == "ready" and now() - r["received_at"] > timedelta(days=1) for r in rows),
             "billed": sum((r.get("result") or {}).get("billed_from_lines") or 0 for r in rows), "payable": sum((r.get("result") or {}).get("payable_amount") or 0 for r in rows),
             "cost_per_claim_inr": round(statistics.mean(costs), 2) if costs else None, "core_states": Counter(r["core"]["state"] for r in decided if r.get("core")),
             "core_session": core.stats, "step_seconds": steps,

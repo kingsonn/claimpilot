@@ -102,3 +102,9 @@ def test_simulator_with_today_values_changes_nothing():
     for old in rules.RULESETS:
         c = claim(adm=max(old.effective_from, date(2026, 11, 1)).isoformat(), dis="2027-01-04", network=False)
         assert rules.adjudicate(c, SENIOR, rules.what_if(old, same))["payable_amount"] == rules.adjudicate(c, SENIOR, old)["payable_amount"]
+
+
+def test_claim_type_is_in_the_reason_for_the_2027_rules():
+    assert pay(claim(dis="2027-01-10"), SMART)["reasons"][0].startswith("Day-care claim")
+    assert "CR-2027.1" in pay(claim(dis="2027-01-10"), SMART)["clauses"]
+    assert pay(claim(), SMART)["reasons"][0] == "In-patient claim"
