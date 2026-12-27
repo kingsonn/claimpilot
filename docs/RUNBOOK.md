@@ -37,6 +37,12 @@
 
 The model quota (tokens per minute) has to be ordered for the peak. Measure tokens per page in week 1 of the pilot before ordering.
 
+### Sizing gate before a broader rollout
+
+The pilot has four job slots across two workers. The public batch measurements used two slots and included a concurrent import. Use [the measured waits](EVALUATION.md) when planning the next test. The 40-page serial result of 106.5 seconds says little about backlog at peak.
+
+Before scaling, replay the expected 10–40 page mix in a separate database. Ramp from one active officer to five, then to the projected 2.5 pages per second. Track oldest queued time, per-page retries, 429s, memory, token use, p95 completion and outbox lag. Require the queue to drain after each burst, no duplicate core decisions, no unresolved mismatches and no unexplained changes against the historical gate. Pause expansion if any check fails. This load test is still outstanding.
+
 ## Independent evaluation pilot
 
 Central India, rg-claimpilot, D2s v4 (2 vCPU and 8 GiB) in zone 1, 32 GB OS disk, separate 128 GB Standard SSD and static IP. Microsoft retail estimates checked on 27 December 2026 using the [retail API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices). At 730 hours, Linux compute at $0.101/h is $73.73, E4 OS storage $2.64, E10 data storage $10.56 and IPv4 $3.65. Allow $91–99/month total for the small pilot including OS disk and light backup use. Taxes, heavy traffic, disk operations and AI may add cost. Recheck regional SKU restrictions, quota and prices before creating anything. Two workers share the VM with Mongo and the API. The original Bsv2 choice had zero family quota. D2as v7 passed preflight but allocation failed. The pilot uses SCSI. Confirm capacity at allocation time. This single-host topology has no failover. Separate always-on container replicas and managed persistence add operational and pricing requirements. Do not extrapolate the pilot VM to the full insurer workload.

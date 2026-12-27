@@ -2,7 +2,18 @@
 
 Reads a health insurance claim file, works out what the policy pays, points out what looks wrong, and leaves the decision to a claims officer.
 
-**Start with [docs/REPORT.md](docs/REPORT.md)**: the whole project in simple words, with every question we expect to be asked.
+[Open the Azure pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com) · [Evaluator guide](docs/EVALUATOR.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Measured results](docs/EVALUATION.md) · [Design decisions](docs/REPORT.md)
+
+**Try the change request first.** Compare CR-08 and CR-09 across midnight on the policy cutoff, then open CR-04. A ₹50,000 eligible bill receives 20% age co-pay plus 15% outside-network co-pay. The 30% combined cap leaves ₹35,000 payable. The officer can trace the deductions to individual lines and policy clauses.
+
+| Evidence | Observed result |
+|---|---|
+| Public HTTPS evaluation with real inference | 20/20 gold and 16/16 M7 fully correct, ₹0 mean absolute payable error |
+| Sequential 10 / 20 / 40 page cases | 30.5 / 51.7 / 106.5 seconds, timing only |
+| Rule change safety | 76 historical outputs checked, no unexplained changes or early M7 clauses |
+| Recovery | 76 claims, 334 pages, 668 stored files and 152 audit entries matched after restore |
+
+Automated clients need no login. Submit synthetic documents only. Human reviewers use a privately provisioned officer account. The scores above measure known cases. [First attempts and remaining gaps](docs/EVALUATION.md) show where the system struggled.
 
 ```
  files (upload, batch folder, hook links)
@@ -29,7 +40,7 @@ Reads a health insurance claim file, works out what the policy pays, points out 
 | M6 core adapter | `soap_core.py`, outbox in `pipeline.py`, [RUNBOOK.md](docs/RUNBOOK.md) |
 | M7 change request | [CHANGELOG.md](CHANGELOG.md), `Ruleset("2027.1")`, `evals/gates.py` |
 | Evals and engineering | [EVALUATION.md](docs/EVALUATION.md), [TEST_MATRIX.md](docs/TEST_MATRIX.md), `.github/workflows/ci.yml`, `Makefile` |
-| Bonus | Hindi letters and reading, Handwriting check (no genuine sample scored yet), claim chat (`evals/chat_checks.py`), Docker Compose (not run in this sandbox, see below) |
+| Bonus | Hindi decision letters, handwriting scoring, grounded chat and a verified Docker Compose installation. Genuine pen-written Hindi accuracy remains unmeasured. |
 
 Demo script: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 
@@ -58,7 +69,7 @@ Read these numbers with care:
 - The gold set was used while building, so 100% there shows the rules are right, not how the system does on unseen claims. The hidden claims are the fair test.
 - We wrote the 16 new cases ourselves (5 day-care, 3 non-network, 3 both, 3 cut-off, 2 Hindi). Expected amounts were worked out by hand in `evals/case_specs.json`.
 - Fraud numbers rest on few planted cases: 2 in the gold set, 2 in ours.
-- AI cost is ₹1.62 a claim at assumed list prices and ₹90 to the dollar (`backend/copilot/ai.py`). Four claims sent through the live test hook took 12 to 24 seconds each.
+- The cached cost estimate was ₹1.62 per claim. The independent Azure run estimated ₹72.465 across 39 cases including large files. Both are model-based estimates.
 
 ### Claims it was not built on
 
@@ -108,9 +119,9 @@ python evals/fraud_cases.py --check
 python evals/e2e_hook.py --base https://YOUR-ISOLATED-HOST --set gold --sequential --strict
 ~~~
 
-CI supplies MongoDB for integration tests and checks frozen Yarn installation, Docker startup, version and worker readiness. The lockfile is deploy/frontend-yarn-v1.txt. The 27 December local baseline passed 417 tests and the independent branch passed 504. Local HTTP tests with real Azure inference scored 20/20 gold and 16/16 M7 on a development build. [Timing, costs and limitations](docs/EVALUATION.md). Cached reruns reproduced the table above, 76 stable outputs, 44/44 holdout and 32/32 fraud cases. These results do not establish public uptime. The earlier hosted results below and in the repository reports are historical. [Open the independent Azure pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com) or POST synthetic cases to [the evaluation endpoint](https://claimpilot-starr-in.centralindia.cloudapp.azure.com/api/eval/claims). The endpoint is public and incurs inference cost. Use synthetic documents only. See the [pilot deployment and recovery instructions](docs/RUNBOOK.md), [residency boundaries](docs/SECURITY.md) and [demo](docs/WALKTHROUGH.md).
+The final local run passed **523 Python tests** with MongoDB. The earlier baseline passed 417. CI runs backend tests, cached gates, a frozen Yarn frontend build and a Docker startup check. The separate Chrome role test runs locally. [Public and offline measurements](docs/EVALUATION.md) include timing, inference costs and limitations. See the [runbook](docs/RUNBOOK.md), [residency boundaries](docs/SECURITY.md) and [rollout plan](docs/ROLLOUT.md).
 
-**Read the documents again with Azure:** delete `evals/cache/pack` and `evals/cache/change`, then `python evals/extract_pack.py`.
+For fresh Azure inference, keep the tracked cache intact and use the [isolated HTTP procedure](docs/EVALUATOR.md).
 
 ## Test hook
 

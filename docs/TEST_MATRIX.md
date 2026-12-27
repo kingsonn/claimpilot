@@ -23,3 +23,7 @@
 | Public hook end to end, fresh reading | `evals/e2e_hook.py` | deployed |
 | Worker crash | `evals/durability.py` | robustness |
 | Claim chat questions (11) | `evals/chat_checks.py` | live AI |
+| Dataset completeness, false approvals, field F1, UTF-8 and malformed HTTP replies | `tests/test_e2e_eval.py` | offline |
+| Public application and hook validation | `evals/check_public.py` | HTTPS, no inference |
+| Admin and officer sessions, navigation and logout | `evals/browser_smoke.py` | local Chrome and isolated Docker |
+| Portrait and landscape bill reading | `evals/layout_probe.py` | isolated worker, paid Azure inference |

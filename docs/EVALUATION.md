@@ -14,9 +14,31 @@ Zero failures or timeouts. Both scored sets reached 100% exact payable, decision
 
 Before these batches, CR-02 followed by CR-15 correctly detected a duplicate across a verification container restart. A separate workbench upload returned ₹35,000 with network off and ₹40,000 with network on. The audit chain, protected image, clause texts, login, logout, chat response and rejection of an override without a reason were checked through the API. Automated cases never entered the persistent pilot’s duplicate history.
 
+## Follow-up checks on 27 December 2026
+
+The public service answered the anonymous preflight with two workers ready and an empty queue. To preserve evaluator history we started a second API on loopback inside a disposable container using the same Azure image, new MongoDB database and regional inference. It downloaded files over public HTTPS. We validated the returned public status URL, then polled its path through that isolated API. This rerun checked inference and state transitions separately from the public ingress test above.
+
+| Serial case | What it checks | Seconds to ready | Estimated INR |
+|---|---|---:|---:|
+| CR-02 | First bill | 18.1 | 0.676 |
+| CR-15 | Duplicate of CR-02 | 16.1 | 0.676 |
+| CR-04 | Non-network Senior cap | 14.1 | 0.600 |
+| CR-08 | Before cutoff | 12.1 | 0.600 |
+| CR-09 | At cutoff | 12.1 | 0.601 |
+
+All five matched schema, all fields, rupees, decision, claim type and fraud flags. A second poll reproduced each result. A separate [layout probe](../evals/layout_probe.py) rendered two fresh PDFs from **known facts** and fed them directly into the deployed worker. The portrait inpatient file paid ₹35,000 in 12 seconds. The landscape day-care file placed the bill first and paid ₹32,200 in 10 seconds. Both matched every scored component. Estimated inference was ₹0.482 and ₹0.494 respectively. These cases test layout variation. They do not test unseen medical facts, handwriting or queue capacity.
+
+To reproduce the paid layout probe from a clean Compose checkout on Linux, configure inference and SOAP, start MongoDB, and use a new database name per run. Only the synthetic data and evaluator directories are mounted for the test.
+
+~~~sh
+docker compose run --rm -T --no-deps -v "$PWD/evals:/checks/evals:ro" -v "$PWD/data:/checks/data:ro" -e DB_NAME=layout_probe_$(date +%s) api python - < evals/layout_probe.py
+~~~
+
+The separate local headless Chrome test passed both roles on disposable Compose services. It covered sign-in, refresh, the empty queue, Team restrictions, What-if, Handwriting and logout. Populated claim review and image access were verified by API. No genuine handwritten sample was supplied.
+
 ## Independent local run on 27 December 2026
 
-The original ce12999 baseline passed 417 CI tests. The independent branch passed 504 with MongoDB, followed by focused reruns for hook privacy and lease timing. The cached gold and change set each had exact payable, decision and type accuracy of 100%, MAE ₹0, field F1 1.0. The 76-case gate reported zero unexplained changes and no early M7 clauses. The structured holdout passed 44/44. Fraud passed 32/32 with precision and recall 1.0.
+The original ce12999 baseline passed 417 CI tests. The first independent release passed 504 tests with MongoDB. After adding evaluator regressions and dataset checks, the local suite passed 523 with one Starlette test-client deprecation warning. The cached gold and change set each had exact payable, decision and type accuracy of 100%, MAE ₹0, field F1 1.0. The 76-case gate reported zero unexplained changes and no early M7 clauses. The structured holdout passed 44/44. Fraud passed 32/32 with precision and recall 1.0.
 
 The following measurements used real Azure inference through localhost nginx and Docker workers. Public synthetic input URLs were pinned to ce12999. They used an unlabelled development image before the final hook status isolation and queue reporting fixes. The demo import and local tests overlapped the concurrent runs. Do not use these times as single-claim or public service benchmarks.
 
@@ -44,8 +66,8 @@ All numbers below were measured on 27 December 2026 on the working tree on top o
 | E Robustness | bad photos, worker crash, trick text | `evals/stress.py`, `evals/durability.py`, `evals/run_safety.py` | stress and safety use Azure |
 | F Holdout | 44 claims at the facts level with hand-worked answers; 32 labelled fraud and look-alike cases | `python evals/holdout_rules.py`, `python evals/fraud_cases.py` | none |
 
-## Final run: 27 December 2026, app commit `1071aca` (no uncommitted backend changes, read from `/api/version`)
-Run on the preview deployment, through the public hook only, in `--strict` mode, with every page read again by Azure. The production deploy could not be done because the ECU balance is too low.
+## Historical preview on 27 December 2026 at 1071aca
+This earlier preview used the public hook in strict mode with fresh Azure readings. For the current independent deployment use the Azure results at the top of this page.
 
 | Set | Mode | Claims | Fully right (schema, payable, decision, type, flags, all 5 fields) | Strict exit | p50 | p95 | Max | Median queue wait |
 |---|---|---|---|---|---|---|---|---|
@@ -105,7 +127,7 @@ Reports are in `evals/reports/`. Hook runs (D): `e2e_hook_gold*.json` and `e2e_h
 - We wrote the holdout (F) and its expected rupees by hand from the policy text, without running the engine, and saved the first run (`holdout_first_run.json`). But the same team wrote the engine, so it is a check on reading the rules, not an independent audit. It works on facts, not documents.
 - Fraud cases are made from page records, not drawn documents. Real duplicates across months of claims have not been seen.
 - No genuine handwritten Hindi has been scored. The Handwriting check screen is ready for real papers.
-- Latency is measured on a small preview box. Production capacity in `docs/RUNBOOK.md` is a projection.
+- The preview and Azure pilot are separate benchmarks. Capacity in [the runbook](RUNBOOK.md) remains a projection.
 
 ## Gates (fail CI)
 `run_evals.py --check` fails on any gold or change case. `gates.py` fails on any changed client-pack or change result against the baseline manifest, or on a 2027 clause on a pre-2027 claim. `holdout_rules.py --check` and `fraud_cases.py --check` fail on any miss. `pytest` includes the hook schema and the financial invariants.

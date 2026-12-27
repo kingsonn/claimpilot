@@ -1,5 +1,13 @@
 # Changelog
 
+## 27 December 2026 — Evaluator readiness
+
+- Added UTF-8 manifest loading and regression tests for all eight HTTP datasets after reproducing a Windows decoding failure. Invalid replies now fail strict evaluation without losing the rest of a batch.
+- Added explicit false approval, field micro F1 and measured cost reporting. Rescoring the three saved Azure runs preserved their existing aggregate values.
+- Added an anonymous public preflight, disposable Chrome role checks and two synthetic PDF layouts. [Results and limitations](docs/EVALUATION.md) distinguish fresh inference from cached tests.
+- Updated the [review guide](docs/EVALUATOR.md), residency, backup, capacity and rollout notes. No runtime, policy version, decision threshold or hook response changes.
+
+
 ## 27 December 2026 — Independent pilot branch
 - Replaced hosted identity and preview scripts with local accounts, Argon2id, expiring MongoDB sessions and an interactive first-admin CLI.
 - Separated demo, upload and hook histories and isolated runtime settings. Added fresh seed mode and pilot deployment helpers.
