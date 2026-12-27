@@ -20,7 +20,7 @@ The scores measure known synthetic cases. [First attempts and remaining gaps](do
 | Reviewer | Access | How to start |
 |---|---|---|
 | Automated evaluator | No account, cookie or API key | Send synthetic documents to `POST /api/eval/claims`, then GET the returned `status_url`. [Request and response](docs/EVALUATOR.md) |
-| Manual evaluator | Claims officer · `test@gmail.com` | [Sign in](https://claimpilot-starr-in.centralindia.cloudapp.azure.com/sign-in) with the password obtained privately from the submitter. Open the queue and search for CR-04. |
+| Manual evaluator | Claims officer · `test@gmail.com` | [Sign in](https://claimpilot-starr-in.centralindia.cloudapp.azure.com/sign-in) with the id: "test@gmail.com" & password "qwertyuiopasdfghjkl". Open the queue and search for CR-04. |
 | Administrator | Private operator access only | On a fresh installation, use the interactive bootstrap in [Setup](#run-it). |
 
 Verified in a fresh Chrome session on 27 December 2026. The officer could open the queue, could not access the admin user list, and lost access on logout. This is a shared synthetic pilot. Inspect records without submitting decisions or changing evidence. Test writes on a separate installation. No password belongs in this repository.
