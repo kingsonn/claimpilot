@@ -30,7 +30,7 @@ def out(doc: dict) -> dict:
 
 async def load(cid: str) -> dict:
     claim = await db.claims.find_one({"_id": cid})
-    if not claim:
+    if not claim or claim.get("source") == "hook":
         raise HTTPException(404, "Claim not found")
     return claim
 
@@ -69,7 +69,7 @@ async def store_files(files: list[UploadFile], taken: set[str] = frozenset()) ->
 
 @router.get("/claims")
 async def list_claims(view: Literal["review", "fast", "flagged", "working", "decided", "all"] = "all", q: str = "", claim_type: str = "", batch: str = "", skip: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=200)):
-    query = {"superseded": {"$ne": True}}
+    query = {"source": {"$ne": "hook"}, "superseded": {"$ne": True}}
     query |= {"review": {"status": "ready"}, "fast": {"status": "ready", "fast_lane": True}, "flagged": {"status": "ready", "result.decision": "query"}, "working": {"status": {"$in": ["queued", "processing", "failed"]}},
               "decided": {"status": "decided"}, "all": {}}[view]
     if claim_type in ("inpatient", "daycare"):
@@ -86,7 +86,7 @@ async def list_claims(view: Literal["review", "fast", "flagged", "working", "dec
 @router.post("/claims", status_code=202)
 async def upload(claim_id: str = Form(min_length=1, max_length=60), policy_number: str = Form("", max_length=40), batch: str = Form("", pattern=r"^[A-Za-z0-9-]{0,64}$"),
                  network: Literal["yes", "no", "unknown"] = Form("unknown"), files: list[UploadFile] = File(), member: dict = Depends(current_member)):
-    if await db.claims.count_documents({"claim_id": claim_id.strip(), "officer": {"$ne": None}}):
+    if await db.claims.count_documents({"scope": "desk", "claim_id": claim_id.strip(), "officer": {"$ne": None}}):
         raise HTTPException(409, "This claim number is already decided")
     saved = await store_files(files)
     claim = await pipeline.enqueue(claim_id.strip(), policy_number, "upload", saved, {"yes": True, "no": False, "unknown": None}[network], member["email"], batch or None)
@@ -100,7 +100,7 @@ class ClaimNumbers(BaseModel):
 @router.post("/claims/known")
 async def known_claims(body: ClaimNumbers):
     """Lets the batch screen say what will be replaced or skipped before anything is uploaded."""
-    rows = await db.claims.find({"claim_id": {"$in": body.claim_ids}, "superseded": {"$ne": True}}, {"claim_id": 1, "officer.at": 1}).to_list(1000)
+    rows = await db.claims.find({"scope": "desk", "claim_id": {"$in": body.claim_ids}, "superseded": {"$ne": True}}, {"claim_id": 1, "officer.at": 1}).to_list(1000)
     decided = {r["claim_id"] for r in rows if r.get("officer")}
     return {r["claim_id"]: "decided" if r["claim_id"] in decided else "open" for r in rows}
 
@@ -175,7 +175,7 @@ async def page_image(page_id: str):
     page = await db.pages.find_one({"_id": page_id}, {"blob": 1})
     if not page:
         raise HTTPException(404, "Page not found")
-    return Response(await get_blob(page["blob"]), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+    return Response(await get_blob(page["blob"]), media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
 class FieldFix(BaseModel):
@@ -441,7 +441,7 @@ def _minutes(rows, a, b):
 @router.get("/metrics")
 async def metrics():
     """Covers the 5,000 most recent claims."""
-    rows = await db.claims.find({"superseded": {"$ne": True}}, {"status": 1, "source": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "officer": 1, "usage": 1, "timing": 1,
+    rows = await db.claims.find({"source": {"$ne": "hook"}, "superseded": {"$ne": True}}, {"status": 1, "source": 1, "received_at": 1, "ready_at": 1, "decided_at": 1, "officer": 1, "usage": 1, "timing": 1,
                                                               "result.decision": 1, "result.payable_amount": 1, "result.billed_from_lines": 1, "signals.flag": 1, "core": 1}).sort("received_at", -1).to_list(5000)
     live = [r for r in rows if r["source"] != "pack"]
     decided = [r for r in rows if r["status"] == "decided"]
@@ -464,7 +464,7 @@ async def metrics():
 
 @router.get("/network")
 async def fraud_network():
-    rows = await db.claims.find({"superseded": {"$ne": True}, "result": {"$exists": True}}, {"claim_id": 1, "policy_number": 1, "status": 1, "signals": 1, "result.payable_amount": 1, "result.billed_from_lines": 1,
+    rows = await db.claims.find({"source": {"$ne": "hook"}, "superseded": {"$ne": True}, "result": {"$exists": True}}, {"claim_id": 1, "policy_number": 1, "status": 1, "signals": 1, "result.payable_amount": 1, "result.billed_from_lines": 1,
                                 "record.fields.hospital.value": 1, "record.fields.patient_name.value": 1, "record.bills": 1}).to_list(5000)
     groups = {}
     for r in rows:
@@ -511,7 +511,7 @@ async def simulator_defaults():
 @router.post("/simulate")
 async def simulate(body: Simulation):
     """Replays the real rules engine over stored claims with changed numbers. Nothing is saved."""
-    rows = await db.claims.find({"superseded": {"$ne": True}, "policy": {"$ne": None}, "result": {"$exists": True}}, {"claim_id": 1, "policy": 1, "record": 1, "lines_raw": 1, "interpretation": 1,
+    rows = await db.claims.find({"source": {"$ne": "hook"}, "superseded": {"$ne": True}, "policy": {"$ne": None}, "result": {"$exists": True}}, {"claim_id": 1, "policy": 1, "record": 1, "lines_raw": 1, "interpretation": 1,
                                 "discharge_text": 1, "effective_network": 1}).to_list(5000)
     changes = {"plans": {"SMART": {"room_pct": body.room_pct, "copay_pct": body.smart_copay_pct}, "FAMILY": {"room_limit": body.family_room_limit},
                          "SENIOR": {"room_limit": body.senior_room_limit, "copay_pct": body.senior_copay_pct}},

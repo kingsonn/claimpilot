@@ -27,17 +27,21 @@ def hospital_key(name: str | None) -> str:
     return re.sub(r"[^a-z0-9]", "", (name or "").lower())
 
 
+def scope(source):
+    return source if source in ("hook", "pack") else "desk"
+
+
 async def enqueue(claim_id: str, policy_number: str, source: str, files: list[dict], network=None, actor="system", batch: str | None = None) -> dict:
     """files: [{name, blob}] for uploads or [{name, url}] for the test hook."""
     # A claim sent again keeps its first arrival time, so it is never called a copy of a claim that came later.
-    earlier = await db.claims.find_one({"claim_id": claim_id}, {"received_at": 1}, sort=[("received_at", 1)])
-    claim = {"_id": new_id(), "claim_id": claim_id, "first_received_at": earlier["received_at"] if earlier else now(), "policy_number": policy_number.strip().upper(), "source": source, "files": files,
+    earlier = await db.claims.find_one({"scope": scope(source), "claim_id": claim_id}, {"received_at": 1}, sort=[("received_at", 1)])
+    claim = {"_id": new_id(), "claim_id": claim_id, "first_received_at": earlier["received_at"] if earlier else now(), "policy_number": policy_number.strip().upper(), "source": source, "scope": scope(source), "files": files,
              "network": network, "network_source": "claim" if network is not None else None, "status": "queued", "stage": "Waiting",
              "progress": {"done": 0, "total": 0}, "received_at": now(), "job": {"run_after": now(), "attempts": 0}, "corrections": {},
              "version": 0, "superseded": False, "batch": batch}
-    await db.claims.update_many({"claim_id": claim_id, "officer": None}, {"$set": {"superseded": True}})
+    await db.claims.update_many({"scope": scope(source), "claim_id": claim_id, "officer": None}, {"$set": {"superseded": True}})
     await db.claims.insert_one(claim)
-    await audit(claim["_id"], claim_id, actor, "claim_received", {"files": [f["name"] for f in files], "source": source, "network": network})
+    await audit(claim["_id"], claim_id, actor, "claim_received", {"files": [f["name"] for f in files], "source": source, "extraction": "live", "network": network})
     wake.set()
     return claim
 
@@ -275,11 +279,11 @@ async def process(claim: dict):
         "usage": {"cost_inr": round(sum(u["cost_inr"] for u in usages), 3), "calls": len(usages),
                   "tokens_in": sum(u["tokens_in"] for u in usages), "tokens_out": sum(u["tokens_out"] for u in usages)}}})
     await db.bill_index.update_many({"claim": cid}, {"$set": {"active": False}})
-    index = [{"_id": f"{cid}-{i}", "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": first_seen(claim), "hospital": b["hospital"],
+    index = [{"_id": f"{cid}-{i}", "scope": claim.get("scope"), "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": first_seen(claim), "hospital": b["hospital"],
               **assemble.index_row(b)} for i, b in enumerate(record["bills"])]
     for row in index:
         await db.bill_index.replace_one({"_id": row["_id"]}, row, upsert=True)
-    await db.bill_index.update_many({"claim_id": claim["claim_id"], "claim": {"$ne": cid}}, {"$set": {"active": False}})
+    await db.bill_index.update_many({"scope": claim.get("scope"), "claim_id": claim["claim_id"], "claim": {"$ne": cid}}, {"$set": {"active": False}})
     result = await recompute(cid)
     lap("rules_and_fraud")
     timing["download_parallel"] = claim.pop("_fetch_ms", 0)
@@ -303,7 +307,7 @@ async def _matches(claim: dict, record: dict, later=False) -> list[dict]:
     prints = [k for k in {b["fingerprint"] for b in record["bills"]} if k]
     if not keys and not prints:
         return []
-    return await db.bill_index.find({"active": True, "claim_id": {"$ne": claim["claim_id"]}, "received_at": {"$gt" if later else "$lt": first_seen(claim)},
+    return await db.bill_index.find({"scope": claim.get("scope"), "active": True, "claim_id": {"$ne": claim["claim_id"]}, "received_at": {"$gt" if later else "$lt": first_seen(claim)},
                                      "$or": [{"bill_key": {"$in": keys}}, {"fingerprint": {"$in": prints}}]}, {"_id": 0}).to_list(20)
 
 
@@ -354,7 +358,7 @@ async def left_this_year(claim: dict, admission) -> tuple[float, float] | None:
     year = policy_year(rules.parse_date(policy["start_date"]), rules.parse_date(admission)) if policy else None
     if not year:
         return None
-    others = await db.claims.find({"policy_number": claim["policy_number"], "status": "decided", "superseded": {"$ne": True}, "claim_id": {"$ne": claim["claim_id"]}, "officer.decision": {"$in": ["approve", "partial"]}},
+    others = await db.claims.find({"scope": claim.get("scope"), "policy_number": claim["policy_number"], "status": "decided", "superseded": {"$ne": True}, "claim_id": {"$ne": claim["claim_id"]}, "officer.decision": {"$in": ["approve", "partial"]}},
                                   {"officer.payable_amount": 1, "record.fields.admission_date.value": 1}).to_list(1000)
     paid = sum(o["officer"]["payable_amount"] for o in others if (d := rules.parse_date(o["record"]["fields"]["admission_date"]["value"])) and year[0] <= d < year[1])
     return paid, max(policy["sum_insured"] - paid, 0)
