@@ -20,6 +20,8 @@ db = mongo[os.environ["DB_NAME"]]
 blobs = AsyncIOMotorGridFSBucket(db, bucket_name="blobs")
 
 INDEXES = {
+    "sessions": [IndexModel("expires", expireAfterSeconds=0)],
+    "attempts": [IndexModel("expires", expireAfterSeconds=0)],
     "claims": [IndexModel([("status", ASCENDING), ("job.run_after", ASCENDING), ("received_at", ASCENDING)], name="queue"),
                IndexModel([("claim_id", ASCENDING), ("received_at", DESCENDING)], name="claim_id"),
                IndexModel([("received_at", DESCENDING)], name="received"),

@@ -1,10 +1,17 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { UserButton } from "@clerk/react";
+
 import { useQuery } from "@tanstack/react-query";
-import { get } from "@/lib/api";
+import { get, api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Failed, Loading } from "@/components/bits";
 import { Toaster } from "@/components/ui/sonner";
+
+function UserButton() {
+  return <button className="text-sm underline" onClick={async () => {
+    await api.post("/auth/logout");
+    window.location.replace("/sign-in");
+  }}>Sign out</button>;
+}
 
 const LINKS = [["/", "Queue"], ["/fraud", "Fraud map"], ["/simulator", "What-if"], ["/performance", "Performance"], ["/scorecard", "Scorecard"], ["/evals", "Test results"], ["/handwriting", "Handwriting"]];
 

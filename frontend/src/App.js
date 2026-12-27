@@ -1,6 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { Show, SignIn, SignUp } from "@clerk/react";
-import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { api, get, errorText } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Failed, Loading, Panel } from "@/components/bits";
 import { Shell } from "@/components/Shell";
 import Welcome from "@/pages/Welcome";
 import Queue from "@/pages/Queue";
@@ -15,17 +19,42 @@ import Batch from "@/pages/Batch";
 import Scorecard from "@/pages/Scorecard";
 import Handwriting from "@/pages/Handwriting";
 
-const AuthPage = ({ children }) => <main className="flex min-h-screen items-center justify-center p-4">{children}</main>;
-const Root = () => (<><Show when="signed-in"><Shell /></Show><Show when="signed-out"><Signed /></Show></>);
-const Signed = () => (window.location.pathname === "/" ? <Welcome /> : <Navigate to="/sign-in" replace />);
+function Login() {
+  const [error, setError] = useState("");
+  async function submit(event) {
+    event.preventDefault();
+    try {
+      await api.post("/auth/login", Object.fromEntries(new FormData(event.currentTarget)));
+      window.location.replace("/");
+    } catch (e) { setError(errorText(e)); }
+  }
+  return <main className="flex min-h-screen items-center justify-center bg-primary p-4">
+    <Panel className="w-full max-w-sm p-8">
+      <h1 className="display mb-6 text-3xl font-extrabold">Starr <span className="text-orange-600">Claims</span></h1>
+      <form onSubmit={submit} className="space-y-4">
+        <label className="block">Work email<Input required name="email" type="email" autoComplete="username" /></label>
+        <label className="block">Password<Input required name="password" type="password" autoComplete="current-password" /></label>
+        {error && <p role="alert">{error}</p>}
+        <Button className="w-full">Sign in</Button>
+        <p className="text-sm text-muted-foreground">Contact your administrator for access or a password reset.</p>
+      </form>
+    </Panel>
+  </main>;
+}
+
+function Root() {
+  const me = useQuery({ queryKey: ["me"], queryFn: () => get("/me"), retry: false });
+  if (me.isLoading) return <Loading />;
+  if (me.data) return <Shell />;
+  if (me.error?.response?.status !== 401) return <Failed text="Account service unavailable. Refresh to retry." />;
+  return window.location.pathname === "/" ? <Welcome /> : <Navigate to="/sign-in" replace />;
+}
 
 export default function App() {
   return (
     <BrowserRouter>
-      <ClerkAuthProvider>
         <Routes>
-          <Route path="/sign-in/*" element={<AuthPage><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthPage>} />
-          <Route path="/sign-up/*" element={<AuthPage><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthPage>} />
+          <Route path="/sign-in" element={<Login />} />
           <Route element={<Root />}>
             <Route index element={<Queue />} />
             <Route path="claims/:id" element={<Claim />} />
@@ -41,7 +70,6 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
-      </ClerkAuthProvider>
     </BrowserRouter>
   );
 }

@@ -6,7 +6,7 @@ python-dotenv==1.2.4
 python-multipart==0.0.37
 httpx==0.29.0
 requests==2.34.2
-pyjwt[crypto]==2.15.1
+argon2-cffi==25.1.0
 defusedxml==0.7.1
 pydantic==2.14.4
 pymupdf==2.3
