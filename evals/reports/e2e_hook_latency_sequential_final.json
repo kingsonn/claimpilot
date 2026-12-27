@@ -2,10 +2,10 @@
  "mode": "D: public hook end to end, sequential",
  "base": "https://claimpilot-in--3nrjw0un.preview.emergentagent.com",
  "set": "latency",
- "ran": "2026-12-27T12:43:10.437964+00:00",
- "evaluator_commit": "1071aca+uncommitted",
+ "ran": "2026-12-27T12:49:34.592308+00:00",
+ "evaluator_commit": "a1a974a",
  "app_version": {
-  "commit": "1071aca6822950c89c26a2cfdf66c2c3a8f9729a",
+  "commit": "a1a974ac77ef3784ca7f0fc422c033e05a186d07",
   "uncommitted_backend_changes": false,
   "source": "git",
   "rules_versions": [
@@ -17,7 +17,7 @@
  "claims": 3,
  "finished": 0,
  "not_finished_or_failed": 3,
- "fully_right": 0,
+ "fully_right": 3,
  "schema_ok": 0.0,
  "payable_exact": 0.0,
  "decision_accuracy": 0.0,
@@ -32,74 +32,118 @@
  "query_rate": 0.0,
  "wrong_payment_recommendations": 0,
  "latency_s": null,
- "problems": 3,
+ "problems": 0,
+ "stage_ms_median": {
+  "clause_reading": 1,
+  "core_policy": 0,
+  "download_parallel": 253,
+  "open_files": 1087,
+  "policy_fetch_parallel": 5,
+  "read_pages": 24407,
+  "rules_and_fraud": 21,
+  "second_look": 8,
+  "total": 26533
+ },
+ "queue_wait_s_median": 0.01,
+ "ack_s_median": 0.08,
  "cases": [
   {
    "claim_id": "LAT-10",
    "states": [
     "processing",
-    "failed"
+    "ready"
    ],
    "error": null,
-   "ack_s": 0.13,
+   "ack_s": 0.16,
    "want_flags": [],
    "scored": false,
-   "status": "failed",
-   "schema_errors": null,
-   "total_s": 3.3,
-   "ok": false,
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 21.8,
+   "ok": true,
    "timing": {
-    "status": "failed",
-    "pages": 0,
-    "stage_ms": null,
-    "estimated_cost_inr": null,
-    "received_to_ready_s": null,
-    "queue_wait_s": null
+    "status": "ready",
+    "pages": 10,
+    "stage_ms": {
+     "open_files": 607,
+     "policy_fetch_parallel": 1,
+     "read_pages": 20949,
+     "core_policy": 0,
+     "second_look": 5,
+     "clause_reading": 0,
+     "rules_and_fraud": 21,
+     "download_parallel": 193,
+     "total": 21582
+    },
+    "estimated_cost_inr": 2.574,
+    "received_to_ready_s": 21.588,
+    "queue_wait_s": 0.01
    }
   },
   {
    "claim_id": "LAT-20",
    "states": [
-    "failed"
+    "processing",
+    "ready"
    ],
    "error": null,
-   "ack_s": 0.58,
+   "ack_s": 0.08,
    "want_flags": [],
    "scored": false,
-   "status": "failed",
-   "schema_errors": null,
-   "total_s": 0.6,
-   "ok": false,
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 27.9,
+   "ok": true,
    "timing": {
-    "status": "failed",
-    "pages": 0,
-    "stage_ms": null,
-    "estimated_cost_inr": null,
-    "received_to_ready_s": null,
-    "queue_wait_s": null
+    "status": "ready",
+    "pages": 20,
+    "stage_ms": {
+     "open_files": 1087,
+     "policy_fetch_parallel": 5,
+     "read_pages": 24407,
+     "core_policy": 0,
+     "second_look": 8,
+     "clause_reading": 1011,
+     "rules_and_fraud": 20,
+     "download_parallel": 253,
+     "total": 26533
+    },
+    "estimated_cost_inr": 7.476,
+    "received_to_ready_s": 26.537,
+    "queue_wait_s": 0.0
    }
   },
   {
    "claim_id": "LAT-40",
    "states": [
     "processing",
-    "failed"
+    "ready"
    ],
    "error": null,
-   "ack_s": 0.07,
+   "ack_s": 0.08,
    "want_flags": [],
    "scored": false,
-   "status": "failed",
-   "schema_errors": null,
-   "total_s": 3.2,
-   "ok": false,
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 40.2,
+   "ok": true,
    "timing": {
-    "status": "failed",
-    "pages": 0,
-    "stage_ms": null,
-    "estimated_cost_inr": null,
-    "received_to_ready_s": null,
-    "queue_wait_s": null
+    "status": "ready",
+    "pages": 40,
+    "stage_ms": {
+     "open_files": 2111,
+     "policy_fetch_parallel": 11,
+     "read_pages": 36706,
+     "core_policy": 0,
+     "second_look": 17,
+     "clause_reading": 1,
+     "rules_and_fraud": 36,
+     "download_parallel": 404,
+     "total": 38871
+    },
+    "estimated_cost_inr": 14.772,
+    "received_to_ready_s": 38.877,
+    "queue_wait_s": 0.01
    }
   }
  ]

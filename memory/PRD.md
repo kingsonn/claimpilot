@@ -36,6 +36,10 @@ Own Azure deployments (South India), email and Google sign-in through managed Cl
 - Docs added: EVALUATION, RULE_ASSUMPTIONS, SECURITY, RUNBOOK, ROLLOUT, TEST_MATRIX, WALKTHROUGH. Also a CI workflow, a Makefile and the frozen baseline in evals/baseline/d4d5d2e.
 - Not verified: Docker build (no Docker in the sandbox), whether CI is active (needs a push), the hosting region, real handwritten Hindi.
 
+## Second review fixes (28 December 2026)
+- Day-care wording now separates performed, planned, cancelled, not done and history, and sends disagreeing papers to query (29/29 wording cases; 13/29 before). Reconciliation checks the decision. The evaluator has --strict and --sequential and validates the status URL. Health has can_process_new_claims and ?require_workers. /api/version and a hook timing route added.
+- Final strict hook runs at app commit 1071aca: change 16/16 (concurrent and sequential), gold 20/20 (sequential). 417 tests. Deploy blocked: ECU balance 38, 50 needed.
+
 ## Not verified
 - Docker Compose install has not been run.
 - Real Google sign-in by the named admin, load at 40,000 a month, real Hindi handwriting, hosting region of the demo.

@@ -12,7 +12,40 @@ All numbers below were measured on 27 December 2026 on the working tree on top o
 | E Robustness | bad photos, worker crash, trick text | `evals/stress.py`, `evals/durability.py`, `evals/run_safety.py` | stress and safety use Azure |
 | F Holdout | 44 claims at the facts level with hand-worked answers; 32 labelled fraud and look-alike cases | `python evals/holdout_rules.py`, `python evals/fraud_cases.py` | none |
 
-## Results
+## Final run: 27 December 2026, app commit `1071aca` (no uncommitted backend changes, read from `/api/version`)
+Run on the preview deployment, through the public hook only, in `--strict` mode, with every page read again by Azure. The production deploy could not be done because the ECU balance is too low.
+
+| Set | Mode | Claims | Fully right (schema, payable, decision, type, flags, all 5 fields) | Strict exit | p50 | p95 | Max | Median queue wait |
+|---|---|---|---|---|---|---|---|---|
+| Change requests | concurrent | 16 | 16 | 0 | 47.8 s | 85.3 s | 97.7 s | 34.6 s |
+| Change requests | sequential | 16 | 16 | 0 | 9.5 s | 18.6 s | 18.6 s | 0.0 s |
+| Gold | sequential | 20 | 20 | 0 | 21.7 s | 24.8 s | 30.9 s | 0.0 s |
+
+**Median stage times for gold, sequential:**
+
+| Stage | Time | Note |
+|---|---|---|
+| Acknowledgement | under 0.1 s | |
+| Download | 0.27 s | |
+| Open files (includes download) | 0.37 s | |
+| Reading pages | 18.9 s | Azure |
+| Policy fetch | 0.0 s | runs in parallel with reading; the policy was in the 6-hour cache. A cold SOAP policy read takes 2 to 6 s and is hidden behind reading |
+| Clause reading | 1.0 s | |
+| Rules and fraud | 0.01 s | |
+
+**Page count**, app commit `a1a974a`, sequential (`data/latency_cases`, pages taken from pack claims, timing only, not scored):
+
+| Pages | End to end | Reading | Estimated AI cost |
+|---|---|---|---|
+| 10 | 21.8 s | 20.9 s | ₹2.57 |
+| 20 | 27.9 s | 24.4 s | ₹7.48 |
+| 40 | 40.2 s | 36.7 s | ₹14.77 |
+
+Pages are read in parallel, so time grows much more slowly than page count.
+
+The p95 of about 205 s seen earlier came from 20 claims arriving at once on 3 worker slots. Sequentially, the same gold set takes 21.7 s at p50. Reports: `evals/reports/e2e_hook_*_final.json`.
+
+## Earlier results
 | Suite | n | Payable exact | Decision | Claim type | Fields | Fraud P / R | Wrong payment suggested |
 |---|---|---|---|---|---|---|---|
 | B gold 20, baseline | 20 | 100% | 100% | 100% | F1 1.0 | 1.0 / 1.0 | 0 |
