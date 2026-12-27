@@ -221,6 +221,7 @@ def main(argv=None):
         if w is None and final is not None:
             row |= {"scored": False, "status": final.get("status"), "schema_errors": schema_errors(final) if final.get("status") == "ready" else None,
                     "total_s": round(x["done"] - x["t0"], 1), "ok": final.get("status") == "ready" and not schema_errors(final)}
+            row["error"] = row["error"] or (None if row["ok"] else f"status {final.get('status')}")
             row["timing"] = http.get(f"{x['url']}/timing").json()
         elif final is None:
             row["error"] = row["error"] or "did not finish in time"
@@ -237,7 +238,7 @@ def main(argv=None):
                 row["timing"] = None
         cases.append(row)
     sha = lambda: subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "evals"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "evals", ":!evals/reports"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     try:
         deployed = http.get(f"{base}/api/version").json()
     except Exception:

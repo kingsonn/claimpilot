@@ -1,0 +1,106 @@
+{
+ "mode": "D: public hook end to end, sequential",
+ "base": "https://claimpilot-in--3nrjw0un.preview.emergentagent.com",
+ "set": "latency",
+ "ran": "2026-12-27T12:43:10.437964+00:00",
+ "evaluator_commit": "1071aca+uncommitted",
+ "app_version": {
+  "commit": "1071aca6822950c89c26a2cfdf66c2c3a8f9729a",
+  "uncommitted_backend_changes": false,
+  "source": "git",
+  "rules_versions": [
+   "2026.1",
+   "2027.1"
+  ]
+ },
+ "strict": false,
+ "claims": 3,
+ "finished": 0,
+ "not_finished_or_failed": 3,
+ "fully_right": 0,
+ "schema_ok": 0.0,
+ "payable_exact": 0.0,
+ "decision_accuracy": 0.0,
+ "claim_type_accuracy": 0.0,
+ "fraud_flags_exact": 0.0,
+ "fields_all_right": 0.0,
+ "field_accuracy": 0.0,
+ "payable_mean_error_inr": null,
+ "payable_max_error_inr": null,
+ "fraud_precision": 1.0,
+ "fraud_recall": 1.0,
+ "query_rate": 0.0,
+ "wrong_payment_recommendations": 0,
+ "latency_s": null,
+ "problems": 3,
+ "cases": [
+  {
+   "claim_id": "LAT-10",
+   "states": [
+    "processing",
+    "failed"
+   ],
+   "error": null,
+   "ack_s": 0.13,
+   "want_flags": [],
+   "scored": false,
+   "status": "failed",
+   "schema_errors": null,
+   "total_s": 3.3,
+   "ok": false,
+   "timing": {
+    "status": "failed",
+    "pages": 0,
+    "stage_ms": null,
+    "estimated_cost_inr": null,
+    "received_to_ready_s": null,
+    "queue_wait_s": null
+   }
+  },
+  {
+   "claim_id": "LAT-20",
+   "states": [
+    "failed"
+   ],
+   "error": null,
+   "ack_s": 0.58,
+   "want_flags": [],
+   "scored": false,
+   "status": "failed",
+   "schema_errors": null,
+   "total_s": 0.6,
+   "ok": false,
+   "timing": {
+    "status": "failed",
+    "pages": 0,
+    "stage_ms": null,
+    "estimated_cost_inr": null,
+    "received_to_ready_s": null,
+    "queue_wait_s": null
+   }
+  },
+  {
+   "claim_id": "LAT-40",
+   "states": [
+    "processing",
+    "failed"
+   ],
+   "error": null,
+   "ack_s": 0.07,
+   "want_flags": [],
+   "scored": false,
+   "status": "failed",
+   "schema_errors": null,
+   "total_s": 3.2,
+   "ok": false,
+   "timing": {
+    "status": "failed",
+    "pages": 0,
+    "stage_ms": null,
+    "estimated_cost_inr": null,
+    "received_to_ready_s": null,
+    "queue_wait_s": null
+   }
+  }
+ ]
+}

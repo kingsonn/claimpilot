@@ -1,1 +1,1 @@
-Latency-only claims: 10, 20 and 40 pages taken from client pack claims CLM020-CLM059, one PDF each. Pages come from different patients, so the answers are not scored; only time is.
+Latency-only claims: 10, 20 and 40 pages (folders LAT-10, LAT-20, LAT-40) taken from client pack claims CLM020-CLM059, one PDF each. Pages come from different patients, so the answers are not scored; only time is.
