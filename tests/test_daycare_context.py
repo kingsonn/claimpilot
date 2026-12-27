@@ -12,6 +12,10 @@ PHRASES = [
     ("Dialysis performed without complications", DONE), ("No bleeding following endoscopy", DONE), ("Chemotherapy completed successfully", DONE),
     ("Dialysis was initially planned but later cancelled", ASK), ("Dialysis was postponed yesterday and completed today", DONE),
     ("Chemotherapy advised, IV fluids given", ASK), ("No dialysis required", ASK),
+    ("Dialysis, not done", ASK), ("Chemotherapy cycle 3, deferred due to low counts", ASK), ("Patient did not undergo dialysis", ASK),
+    ("Dialysis was not needed", ASK), ("Dialysis not necessary", ASK), ("Haemodialysis was not possible", ASK), ("Chemotherapy could not be given", ASK),
+    ("Dialysis, performed on day 2", DONE), ("Haemodialysis done, no complications", DONE),
+    ("Dialysis performed but patient refused second session", ASK),  # conservative: mixed wording goes to an officer
 ]
 
 

@@ -45,7 +45,9 @@ Clause 1.3: "Sum insured is the maximum amount payable in a policy year". Clause
   - If one place shows the procedure done and another says not done or cancelled, the claim goes to `query`: "papers disagree".
   - Planned, cancelled, not done, history only, or no procedure named also send the claim to `query`, with the reason.
   - Eligibility never rejects a claim, and it never changes rupees. Exclusions such as waiting periods still decide first. No new hook field was added.
-- **Before and after**, `python evals/daycare_edge_cases.py`: the rules at `9db34d9` got 9 of 19 wording cases right. Now 19 of 19. The 6 procedures each have a done case, a not-done case and a disagreement case in `tests/test_daycare_context.py`.
+- A comma-separated part with no procedure of its own applies to the procedure just before it ("Dialysis, not done" and "Chemotherapy cycle 3, deferred" both count as not done). "Not ... given", "could not be given", "did not undergo" and "not needed, necessary or possible" count as not done.
+- **Known conservative case:** "Dialysis performed but patient refused second session" goes to `query`, because the last cue is "refused". An officer resolves it.
+- **Before and after**, `python evals/daycare_edge_cases.py`: the rules at `9db34d9` got 13 of 29 wording cases right. Now 29 of 29. The 6 procedures each have a done case, a not-done case and a disagreement case in `tests/test_daycare_context.py`.
 
 ### What changed for pre-2027 claims, stated plainly
 - **Financial rules (A) are unchanged.**

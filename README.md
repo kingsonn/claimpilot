@@ -89,11 +89,11 @@ cp deploy/env.example .env      # fill in the Azure, core system and sign-in key
 docker compose up -d --build    # http://localhost:8080
 docker compose exec api python -m copilot.seed    # optional: load the sample claims
 ```
-**Tests:** `pip install -r deploy/requirements.txt pytest && pytest` (278 pass). Use `make test`, `make evals`, `make holdout`, `make fraud`, `make hook BASE=https://host` and `make health`.
+**Tests:** `pip install -r deploy/requirements.txt pytest && pytest` (417 pass). Use `make test`, `make evals`, `make holdout`, `make fraud`, `make hook BASE=https://host` and `make health`.
 
-**Automatic checks:** `.github/workflows/ci.yml` runs the tests, the cached evals and gates, the holdout and fraud cases, a frozen-lockfile frontend build, and the Docker Compose build and boot. Live Azure and hook checks run only when started by hand, with repository secrets. The workflow has not run yet: it starts after the repository is pushed.
+**Automatic checks:** `.github/workflows/ci.yml` runs the tests, the cached evals and gates, the holdout and fraud cases, a frozen-lockfile frontend build, and the Docker Compose build and boot. Live Azure and hook checks run only when started by hand, with repository secrets. An independent review reported that the workflow passed at commit `9db34d9`: tests, frontend build, Docker Compose build and worker registration. The workflow now also checks that the API, database and at least one worker are up, and that the running build is the commit under test.
 
-**Docker status:** the images and the compose file have not been built here, because this sandbox has no Docker. Checked instead:
+**Docker status:** the reviewer's GitHub Actions run built and started the compose stack at `9db34d9`. This sandbox has no Docker, so it was not run here. Checked instead:
 - the backend requirements resolve: `pip install --dry-run`, 57 packages;
 - the frontend installs from the committed lockfile with `--frozen-lockfile`;
 - the production frontend build succeeds.
@@ -126,5 +126,5 @@ backend/copilot/
   fastlane.py   which claims are clean enough for quick sign-off
   assist.py     officer chat and letters
 frontend/       officer workbench (React)
-evals/          test runner, cases, saved readings, reports/, baseline/      tests/   278 tests
+evals/          test runner, cases, saved readings, reports/, baseline/      tests/   417 tests
 ```

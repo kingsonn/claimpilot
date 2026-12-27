@@ -1,6 +1,6 @@
 {
  "ran": "2026-12-27",
- "commit": "9db34d9+uncommitted",
+ "commit": "cd7ead5+uncommitted",
  "mode": "rules-only holdout (facts given, no reading)",
  "cases": 44,
  "all_ok": 44,

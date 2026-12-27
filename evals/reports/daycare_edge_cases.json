@@ -114,8 +114,68 @@
    "want": "query",
    "before": "query",
    "after": "query"
+  },
+  {
+   "text": "Dialysis, not done",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Chemotherapy cycle 3, deferred due to low counts",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "Patient did not undergo dialysis",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis was not needed",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis not necessary",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Haemodialysis was not possible",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Chemotherapy could not be given",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis, performed on day 2",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "Haemodialysis done, no complications",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "Dialysis performed but patient refused second session",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
   }
  ],
- "before_right": 9,
- "after_right": 19
+ "before_right": 13,
+ "after_right": 29
 }

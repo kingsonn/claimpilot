@@ -1,0 +1,114 @@
+{
+ "mode": "D: public hook end to end, sequential",
+ "base": "https://claimpilot-in--3nrjw0un.preview.emergentagent.com",
+ "set": "change",
+ "ran": "2026-12-27T12:26:09.177627+00:00",
+ "evaluator_commit": "cd7ead5+uncommitted",
+ "app_version": {
+  "commit": "cd7ead512695a1fa2aa42e2315a349f35f6a6377",
+  "uncommitted_backend_changes": true,
+  "source": "git",
+  "rules_versions": [
+   "2026.1",
+   "2027.1"
+  ]
+ },
+ "strict": true,
+ "claims": 1,
+ "finished": 1,
+ "not_finished_or_failed": 0,
+ "fully_right": 1,
+ "schema_ok": 1.0,
+ "payable_exact": 1.0,
+ "decision_accuracy": 1.0,
+ "claim_type_accuracy": 1.0,
+ "fraud_flags_exact": 1.0,
+ "fields_all_right": 1.0,
+ "field_accuracy": 1.0,
+ "payable_mean_error_inr": 0,
+ "payable_max_error_inr": 0,
+ "fraud_precision": 1.0,
+ "fraud_recall": 1.0,
+ "query_rate": 0.0,
+ "wrong_payment_recommendations": 0,
+ "latency_s": {
+  "p50": 9.5,
+  "p95": 9.5,
+  "max": 9.5
+ },
+ "problems": 0,
+ "stage_ms_median": {
+  "clause_reading": 1,
+  "core_policy": 0,
+  "download_parallel": 286,
+  "open_files": 341,
+  "policy_fetch_parallel": 1,
+  "read_pages": 8911,
+  "rules_and_fraud": 9,
+  "second_look": 2,
+  "total": 9264
+ },
+ "queue_wait_s_median": 0.01,
+ "ack_s_median": 0.15,
+ "cases": [
+  {
+   "claim_id": "CR-01",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.15,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "patient_name": true,
+    "discharge_date": true,
+    "total_billed": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "approve",
+    "payable_amount": 37000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 37000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 9.5,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 341,
+     "policy_fetch_parallel": 1,
+     "read_pages": 8911,
+     "core_policy": 0,
+     "second_look": 2,
+     "clause_reading": 1,
+     "rules_and_fraud": 9,
+     "download_parallel": 286,
+     "total": 9264
+    },
+    "estimated_cost_inr": 0.411,
+    "received_to_ready_s": 9.27,
+    "queue_wait_s": 0.01
+   }
+  }
+ ]
+}
