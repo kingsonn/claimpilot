@@ -9,6 +9,10 @@ The 5-officer pilot, success metrics and the 5 → 25 → region → all steps a
 - Every result stores `rules_version` and `approve_share_pct`. The `adjudicated` and decision audit events store them too.
 - Before release: `python evals/run_evals.py --check && python evals/gates.py`. The gate fails on any changed client-pack result or on a 2027 clause on a pre-2027 claim.
 
+### What happens to work already in flight?
+
+The admission date selects the financial rules. A pending job can pick up a newer procedure-evidence check or approval label threshold. Those versions are recorded on the result. For a release requiring identical evidence checks across a batch, pause intake and drain that batch first. Inspect the decision outbox and back up the database. Verify CR-08 and CR-09 on an isolated deployment before reopening intake. The [rollout examples](WALKTHROUGH.md) use those two claims to demonstrate the boundary.
+
 ## Release and rollback
 1. CI green: unit tests, cached evals, gates, holdout, fraud cases, frontend build, Docker build.
 2. Deploy the API and workers. Workers finish their current claim (lease 90 s) and new ones pick up the new code.

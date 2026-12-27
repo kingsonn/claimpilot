@@ -81,12 +81,12 @@ On 23 December the client asked for two new rules from 1 January 2027.
 
 **What was the worst problem you found?** On a page tilted by about one degree, the AI once matched amounts to the wrong rows. So we now straighten each page first, check amounts by position, and read a bill again if it does not add up.
 
-**Why these models?** India residency decides it. In South India, only `gpt-4.1-mini` and `gpt-4o` can be used pay-per-use for this job with processing kept in India. The first reads most pages. The second handles Hindi, handwritten bills, doubtful bills, policy wording and chat. We tried GPT-6 Luna on made-up claims photographed badly, and it scored the same.
+**Why these models?** We selected regional South India deployments. GPT-4.1 mini reads most pages. GPT-4o handles higher-risk reading, policy wording and chat. Recheck regional availability and quota before changing models.
 
 **What happens when these models retire?** Azure stops both on 14 April 2027. GPT-5.4 mini and GPT-5.1 can run inside South India on reserved capacity, so order that by February. The service already adapts to newer models, and three test sets compare a replacement in minutes.
 
 ### Data
-**Does data stay in India?** Pages go only to Azure's South India region, on deployments that process there. The full Docker install keeps the rest on the insurer's own machines. Two honest exceptions: officer sign-in uses a service outside India (names and emails only), and this demo's hosting is not confirmed to be in India. It has only made-up claims.
+**Does data stay in India?** The VM, MongoDB, account store and backup container are in Central India. Inference uses regional South India deployments. The client SOAP sandbox and end-to-end retention controls have not been certified. Only synthetic records belong here. See [data flows and controls](SECURITY.md).
 
 **Who can see claims?** Only people an admin has invited. Anyone else who signs up sees a waiting page and no data. Closing access works on the next click, and opening a claim is written in the diary.
 
@@ -135,10 +135,10 @@ On 23 December the client asked for two new rules from 1 January 2027.
 **What would you do next?** Run the pilot, load test, connect Starr's own sign-in, order the replacement AI models, get the real network hospital list and Annexure II, and collect real Hindi handwriting to test on. Our two Hindi samples use a handwriting font, not a real pen.
 
 ## 7. What is not proven yet
-- The Docker install was written but not run, because the build machine has no Docker.
+- Docker Compose runs on the Azure pilot. A single host still leaves the pilot without failover.
 - The core system is the client's test version.
 - Real handwriting is not tested. Our samples use handwriting fonts, not a pen.
-- `deploy/github-ci.yml` will run the Docker install on GitHub once it is switched on.
+- The [CI workflow](../.github/workflows/ci.yml) builds both images, starts Compose and checks database, worker health and the build commit.
 - Speed at full load with Azure is a calculation. The `gpt-4o` limit must be raised first.
 - The 95% approve line, day-care for treatments not on the list, and how same-day stays before 2027 are treated are our readings of the rules.
 

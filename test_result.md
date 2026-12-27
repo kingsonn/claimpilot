@@ -1,3 +1,5 @@
+> Historical project record. For the current deployment, authentication and verification steps use the [evaluator guide](docs/EVALUATOR.md).
+
 #====================================================================================================
 # START - Testing Protocol - DO NOT EDIT OR REMOVE THIS SECTION
 #====================================================================================================

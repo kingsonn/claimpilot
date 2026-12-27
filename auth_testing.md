@@ -1,4 +1,7 @@
-See the Clerk test users in /app/memory/test_credentials.md. Tickets/tokens: `bash /tmp/runaz.sh /tmp/tok.py admin` (or officer) writes /tmp/token_admin (bearer JWT, 1 hour) and /tmp/clerk_ticket_admin (single-use sign-in ticket).
-In the browser: open /sign-in, wait for window.Clerk.loaded, then
-`const si = await window.Clerk.client.signIn.create({strategy:'ticket', ticket}); await window.Clerk.setActive({session: si.createdSessionId})`.
-Never print secret keys. Headless sign-up is blocked by bot protection: expected.
+# Testing officer access
+
+Use the [current setup](README.md#run-it) and a disposable database. Bootstrap the first administrator privately, then invite an officer from Team. Never publish credentials. For the automated browser test see the [evaluator guide](docs/EVALUATOR.md).
+
+Verify both roles can open the queue and inspect evidence. Only the administrator should see Team and Audit log. Verify the officer receives HTTP 403 from the user list. After logout the claims API must return 401. Password reset and disabling access invalidate existing sessions. Run the MongoDB-backed tests in tests/test_local_auth.py.
+
+The evaluation hook has its own enable flag and requires no browser session.

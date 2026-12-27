@@ -11,6 +11,7 @@ Sending a claim number again replaces that claim's undecided copy in the app, as
 import argparse
 import ipaddress
 import json
+import math
 import re
 import statistics
 import subprocess
@@ -32,20 +33,20 @@ STATES = {"queued", "processing", "ready", "failed"}
 
 def load(name: str):
     if name == "gold":
-        gold = {g["claim_id"]: {**g, "claim_type": "inpatient", "fraud_flags": []} for g in json.loads((ROOT / "data/gold_set_20.json").read_text())}
+        gold = {g["claim_id"]: {**g, "claim_type": "inpatient", "fraud_flags": []} for g in json.loads((ROOT / "data/gold_set_20.json").read_text(encoding="utf-8"))}
         gold["CLM008"]["fraud_flags"], gold["CLM016"]["fraud_flags"] = ["total_mismatch"], ["impossible_dates"]  # from the client's own reasons
-        index = [c for c in json.loads((ROOT / "data/claims_index.json").read_text()) if c["claim_id"] in gold]
+        index = [c for c in json.loads((ROOT / "data/claims_index.json").read_text(encoding="utf-8")) if c["claim_id"] in gold]
         return "claims", index, gold
     if name == "change":
-        policies = json.loads((ROOT / "evals/cache/policies.json").read_text())
+        policies = json.loads((ROOT / "evals/cache/policies.json").read_text(encoding="utf-8"))
         want = {s["claim_id"]: {**s["expected"], "patient_name": policies[s["policy_number"]]["member_name"], "admission_date": s["admission"], "discharge_date": s["discharge"],
                                 "diagnosis": re.sub(r"\s*\([A-Z]\d.*\)", "", s["diagnosis"]), "total_billed": sum(a for _, a in s["lines"])}
-                for s in json.loads((ROOT / "evals/case_specs.json").read_text())}
-        return "change_request_cases", json.loads((ROOT / "data/change_request_cases/index.json").read_text()), want
+                for s in json.loads((ROOT / "evals/case_specs.json").read_text(encoding="utf-8"))}
+        return "change_request_cases", json.loads((ROOT / "data/change_request_cases/index.json").read_text(encoding="utf-8")), want
     if name == "latency":
-        index = json.loads((ROOT / "data/latency_cases/index.json").read_text())
+        index = json.loads((ROOT / "data/latency_cases/index.json").read_text(encoding="utf-8"))
         return "latency_cases", index, {c["claim_id"]: None for c in index}
-    return name, json.loads((ROOT / f"data/{name}/index.json").read_text()), json.loads((ROOT / f"data/{name}/expected.json").read_text())
+    return name, json.loads((ROOT / f"data/{name}/index.json").read_text(encoding="utf-8")), json.loads((ROOT / f"data/{name}/expected.json").read_text(encoding="utf-8"))
 
 
 def _local(host: str) -> bool:
@@ -62,14 +63,24 @@ def status_url_error(url, base: str, allow_local: bool = False) -> str | None:
     """The status URL must be absolute, on the host the evaluator called, https when the base is https, and never local unless allowed."""
     if not isinstance(url, str):
         return "status_url is not a string"
-    u, b = urlparse(url), urlparse(base)
+    try:
+        u, b = urlparse(url), urlparse(base)
+        _ = u.port, b.port
+    except ValueError:
+        return "malformed status URL"
     if u.scheme not in ("http", "https") or not u.hostname:
         return f"status_url is malformed: {url!r}"
     if _local(u.hostname) and not allow_local:
         return f"status_url points to a local address: {url}"
     if b.scheme == "https" and u.scheme != "https":
         return f"status_url is http behind an https base: {url}"
-    if u.hostname != b.hostname and not allow_local:
+    if u.username is not None or u.password is not None or u.query or u.fragment:
+        return "unexpected URL credentials, query or fragment"
+    def port(parsed):
+        return parsed.port if parsed.port is not None else (443 if parsed.scheme == "https" else 80)
+    if u.scheme != b.scheme or port(u) != port(b):
+        return "status URL changed origin"
+    if u.hostname != b.hostname:
         return f"status_url host {u.hostname} is not the base host {b.hostname}"
     if not re.fullmatch(r"/api/eval/claims/[A-Za-z0-9_-]+", u.path or ""):
         return f"status_url path is unexpected: {u.path}"
@@ -77,22 +88,28 @@ def status_url_error(url, base: str, allow_local: bool = False) -> str | None:
 
 
 def schema_errors(body: dict) -> list[str]:
-    errs = []
+    if not isinstance(body, dict):
+        return ["expected a JSON object"]
+    errs = [] if body.get("status") == "ready" else ["expected ready"]
     if set(body) != {"status", "result"}:
         errs.append(f"top-level keys {sorted(body)}")
     r = body.get("result") if isinstance(body.get("result"), dict) else {}
     if set(r) != RESULT_KEYS:
         errs.append(f"result keys {sorted(r)}")
-    if r.get("decision") not in DECISIONS:
+    if not isinstance(r.get("decision"), str) or r["decision"] not in DECISIONS:
         errs.append(f"decision {r.get('decision')}")
-    if r.get("claim_type") not in TYPES:
+    if not isinstance(r.get("claim_type"), str) or r["claim_type"] not in TYPES:
         errs.append(f"claim_type {r.get('claim_type')}")
     if not isinstance(r.get("payable_amount"), (int, float)) or isinstance(r.get("payable_amount"), bool):
         errs.append("payable_amount is not a number")
+    elif r["payable_amount"] < 0 or (isinstance(r["payable_amount"], float) and not math.isfinite(r["payable_amount"])):
+        errs.append("invalid payable amount")
     fields = r.get("fields") if isinstance(r.get("fields"), dict) else {}
+    if any(isinstance(value, (bool, list, dict)) for value in fields.values()):
+        errs.append("invalid field value")
     if set(fields) != FIELD_KEYS:
         errs.append(f"field keys {sorted(fields)}")
-    if not isinstance(r.get("fraud_flags"), list) or not set(r.get("fraud_flags") or []) <= FLAGS:
+    if not isinstance(r.get("fraud_flags"), list) or not all(isinstance(flag, str) and flag in FLAGS for flag in r["fraud_flags"]):
         errs.append(f"fraud_flags {r.get('fraud_flags')}")
     return errs
 
@@ -106,8 +123,13 @@ else:
 def judge(final: dict, want: dict) -> dict:
     """Every component scored on its own; fully right only when the schema and every expected value are right."""
     errs = schema_errors(final)
+    if not isinstance(final, dict):
+        final = {}
     r = final.get("result") if isinstance(final.get("result"), dict) else {}
     fields = r.get("fields") if isinstance(r.get("fields"), dict) else {}
+    flags = r.get("fraud_flags")
+    if not isinstance(flags, list) or not all(isinstance(f, str) for f in flags):
+        r = {**r, "fraud_flags": None}
     parts = {"schema": not errs, "payable": r.get("payable_amount") == want["payable_amount"], "decision": r.get("decision") == want["decision"],
              "claim_type": r.get("claim_type") == want["claim_type"],
              "fraud_flags": isinstance(r.get("fraud_flags"), list) and sorted(r["fraud_flags"]) == sorted(want["fraud_flags"])}
@@ -115,6 +137,7 @@ def judge(final: dict, want: dict) -> dict:
     parts["fields"] = all(fields_right.values())
     payable = r.get("payable_amount")
     return {"schema_errors": errs, "parts": parts, "fields_right": fields_right, "ok": all(parts.values()),
+            "predicted_fields": sum(k in fields for k in FIELD_KEYS if k in want),
             "payable_error": abs(payable - want["payable_amount"]) if isinstance(payable, (int, float)) and not isinstance(payable, bool) else None,
             "got": {k: r.get(k) for k in ("decision", "payable_amount", "claim_type", "fraud_flags")}, "want": {k: want[k] for k in ("decision", "payable_amount", "claim_type", "fraud_flags")}}
 
@@ -134,6 +157,12 @@ def summarise(cases: list[dict], meta: dict) -> dict:
     tp = sum(len(set(c["got"]["fraud_flags"] or []) & set(c["want"]["fraud_flags"])) for c in done)
     said = sum(len(c["got"]["fraud_flags"] or []) for c in done)
     planted = sum(len(c.get("want_flags", [])) for c in expected)
+    non_approvals = [c for c in done if c["want"]["decision"] != "approve"]
+    false_approvals = sum(c["got"]["decision"] == "approve" for c in non_approvals)
+    predictions = sum(c.get("predicted_fields", len(c["fields_right"])) for c in done)
+    correct = sum(sum(c["fields_right"].values()) for c in done)
+    costs = [(c.get("timing") or {}).get("estimated_cost_inr") for c in finished]
+    costs = [v for v in costs if type(v) in (int, float)]
     pct = lambda xs, q: sorted(xs)[min(len(xs) - 1, max(0, round(q * len(xs)) - 1))] if xs else None
     return {**meta, "claims": n, "submitted": n, "queued": sum("queued" in c.get("states", []) for c in cases),
             "finished": len(finished), "not_finished_or_failed": n - len(finished),
@@ -142,6 +171,10 @@ def summarise(cases: list[dict], meta: dict) -> dict:
             "fully_right": sum(c["ok"] for c in done),
             "schema_ok": valid / n if n else None, "payable_exact": rate("payable"), "decision_accuracy": rate("decision"), "claim_type_accuracy": rate("claim_type"),
             "fraud_flags_exact": rate("fraud_flags"), "fields_all_right": rate("fields"),
+            "false_approvals": false_approvals, "expected_non_approvals_scored": len(non_approvals),
+            "false_approval_rate": false_approvals / len(non_approvals) if non_approvals else None,
+            "field_micro_f1": round(2 * correct / (fields + predictions), 4) if fields else None,
+            "claims_with_cost": len(costs), "estimated_inr_per_measured_claim": round(statistics.mean(costs), 4) if costs else None,
             "field_accuracy": round(sum(v for c in done for v in c["fields_right"].values()) / fields, 4) if fields else None,
             "payable_mean_error_inr": statistics.mean(errs) if errs else None, "payable_max_error_inr": max(errs, default=None),
             "fraud_precision": round(tp / said, 3) if said else None, "fraud_recall": round(tp / planted, 3) if planted else None,
@@ -181,19 +214,41 @@ def poll(http, x, deadline):
 
 def poll_once(http, x):
     try:
-        body = http.get(x["url"]).json()
+        body = http.get(x["url"]).raise_for_status().json()
     except Exception as exc:
         x["states"].append(f"poll error {type(exc).__name__}")
         return
-    status = body.get("status")
-    if status not in STATES:
+    status = body.get("status") if isinstance(body, dict) else None
+    if not isinstance(status, str) or status not in STATES:
         x["error"], x["final"], x["done"] = f"unknown status {status!r}", None, time.time()
         return
     if not x["states"] or x["states"][-1] != status:
         x["states"].append(status)
     if status in ("ready", "failed"):
         x["final"], x["done"] = body, time.time()
-        x["stable"] = http.get(x["url"]).json() == body
+        try:
+            x["stable"] = http.get(x["url"]).raise_for_status().json() == body
+        except (httpx.HTTPError, ValueError):
+            x["stable"] = False
+
+
+def read_timing(http, url):
+    """Timing is optional. Do not let diagnostics destroy a scored batch."""
+    try:
+        data = http.get(f"{url}/timing").raise_for_status().json()
+    except (ValueError, httpx.HTTPError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    def valid(v):
+        return type(v) in (int, float) and 0 <= v < math.inf
+    stages = data.get("stage_ms")
+    if not isinstance(stages, dict) or not all(valid(v) for v in stages.values()):
+        data.pop("stage_ms", None)
+    for key in ("queue_wait_s", "estimated_cost_inr"):
+        if not valid(data.get(key)):
+            data.pop(key, None)
+    return data
 
 
 def main(argv=None):
@@ -234,10 +289,7 @@ def main(argv=None):
             row |= {"scored": False, "status": final.get("status"), "schema_errors": schema_errors(final) if final.get("status") == "ready" else None,
                     "total_s": round(x["done"] - x["t0"], 1), "ok": final.get("status") == "ready" and not schema_errors(final) and x.get("stable", False)}
             row["error"] = row["error"] or (None if row["ok"] else f"status {final.get('status')}")
-            try:
-                row["timing"] = http.get(f"{x['url']}/timing").json()
-            except Exception:
-                row["timing"] = None
+            row["timing"] = read_timing(http, x["url"])
         elif final is None:
             row["error"] = row["error"] or "did not finish in time"
         elif final.get("status") == "failed":
@@ -247,10 +299,7 @@ def main(argv=None):
             row["total_s"] = round(x["done"] - x["t0"], 1)
             if not x.get("stable", True):
                 row["ok"], row["error"] = False, "status changed on a second poll after ready"
-            try:
-                row["timing"] = http.get(f"{x['url']}/timing").json()
-            except Exception:
-                row["timing"] = None
+            row["timing"] = read_timing(http, x["url"])
         cases.append(row)
     sha = lambda: subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=ROOT).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain", "evals", ":!evals/reports"], capture_output=True, text=True, cwd=ROOT).stdout.strip()

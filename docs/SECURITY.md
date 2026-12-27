@@ -1,14 +1,14 @@
 # Security and data residency
 
 ## Residency: what is confirmed, recommended or unverified
-| Data flow | Today (hosted demo) | Status | Production recommendation |
+| Data flow | Azure evaluation pilot | Status | Production recommendation |
 |---|---|---|---|
 | Page images and text sent to the AI | Azure OpenAI resource `meghna-ai-in`, deployments `claims-vision-in` and `claims-gpt4o-in` | Management API verified South India and Standard deployments on 27 Dec 2026. Both returned synthetic responses. | Confirm the region and the deployment type (Standard, not Global or Data Zone) in the portal. Turn off abuse-monitoring human review |
-| Documents, readings, results, audit | MongoDB on the hosting box (GridFS for files) | Local demo, synthetic claims only | Docker install on Starr's servers or an Indian cloud region |
+| Documents, readings, results, audit | Private MongoDB and GridFS on persistent Central India SSD | Synthetic pilot | Separate the database failure domain and review access |
 | Local OCR (word positions) | Runs inside the API and worker processes | No outside call | Same |
-| Backups | None configured in the demo | **Gap** | Daily `mongodump` to storage in India, encrypted |
+| Backups | Daily compressed dump and private Central India Blob copy | Seven-day rotation and first restore verified | Alert on missed uploads, renew the scoped grant, test recovery regularly |
 | Logs | Supervisor or container stdout. Claim ids and errors are logged, not page text. Signed URL query strings are not logged by the app | Location follows the host | Ship to an Indian log store |
-| Officer sign-in | Local MongoDB accounts and session hashes | Restrict the deployment to India |
+| Officer sign-in | Local MongoDB accounts and session hashes | Central India | Use the insurer's identity provider for production |
 | Core SOAP | Client sandbox behind CloudFront | Sandbox only | Starr's core inside its own network |
 
 Use only synthetic claims anywhere residency is not confirmed.
@@ -30,4 +30,4 @@ Use only synthetic claims anywhere residency is not confirmed.
 `download.py` accepts only http and https. Every hop, redirects included, must resolve to a public address. Files are capped at 30 MB and 60 pages, with timeouts and up to 3 tries, and the content type is checked from the bytes. One gap remains: DNS is resolved again by the HTTP client after the check, so a rebinding attack could still reach a private address. Fixing it means pinning the address. Accepted for the demo.
 
 ## Secrets
-Keys are environment variables only: Azure inference, core and Mongo. `deploy/env.example` has empty values. No key is in the repository or in the images, because `.dockerignore` excludes `.env`. The handwriting and claim files are stored in the database, not on disk.
+Runtime settings come from the operator's private environment. The example file contains placeholders. The app receives inference and SOAP credentials, never Azure provisioning credentials. Keep uploads in GridFS, disable the public hook after evaluation and treat returned status URLs as confidential.

@@ -110,3 +110,48 @@ def test_timing_only_and_failures():
     rows.extend([{"error": "did not finish in time"}, {"error": "processing failed"}])
     report = e2e_hook.summarise(rows, {})
     assert report["problems"] == 2 and report["failed"] == report["timed_out"] == 1
+
+
+@pytest.mark.parametrize("answer", [[], {"status": []}, ready(fraud_flags=[{}]), ready(fraud_flags="x"),
+                                     ready(decision=[]), ready(claim_type={}), ready(payable_amount=-1)])
+def test_malformed_response_fails_without_losing_report(monkeypatch, one_case, answer):
+    monkeypatch.setattr(e2e_hook.httpx, "Client", fake_server(answer))
+    assert e2e_hook.main(["--base", BASE, "--strict", "--sequential"]) == 1
+
+
+@pytest.mark.parametrize("base", ["https://claims.example.in:9443", "https://user@claims.example.in", "https://other.example.in"])
+def test_even_local_mode_keeps_the_origin(base):
+    assert e2e_hook.status_url_error(base + "/api/eval/claims/run", BASE, True)
+
+
+def test_separate_false_approval_cost_and_missing_field_denominators():
+    row = e2e_hook.judge(ready(decision="approve"), WANT)
+    row["timing"] = {"estimated_cost_inr": 1.34}
+    report = e2e_hook.summarise([row, {"error": "did not finish in time"}], {})
+    assert report["false_approvals"] == report["expected_non_approvals_scored"] == 1
+    assert report["false_approval_rate"] == 1
+    assert report["estimated_inr_per_measured_claim"] == 1.34
+    assert report["claims_with_cost"] == 1
+    assert report["field_micro_f1"] == 0.6667
+    assert report["field_accuracy"] == 0.5
+    missing = e2e_hook.judge(ready(fields={"diagnosis": "Dengue fever"}), WANT)
+    assert e2e_hook.summarise([missing], {})["field_micro_f1"] == 0.3333
+
+
+@pytest.mark.parametrize("dataset,size", [("gold", 20), ("change", 16), ("latency", 3), ("blind_cases", 12),
+                                          *[(f"blind_cases_{i}", 8) for i in range(2, 6)]])
+def test_all_public_suite_manifests(dataset, size):
+    folder, index, wanted = e2e_hook.load(dataset)
+    assert len(index) == len(wanted) == size
+    assert {c["claim_id"] for c in index} == set(wanted)
+    for case in index:
+        assert case["files"] and case["policy_number"]
+        assert all((e2e_hook.ROOT / "data" / folder / case["claim_id"] / f).is_file() for f in case["files"])
+        expected = wanted[case["claim_id"]]
+        if dataset == "latency":
+            assert expected is None
+        else:
+            assert expected["decision"] in e2e_hook.DECISIONS
+            assert expected["claim_type"] in e2e_hook.TYPES
+            assert set(expected["fraud_flags"]) <= e2e_hook.FLAGS
+            assert e2e_hook.FIELD_KEYS <= expected.keys()

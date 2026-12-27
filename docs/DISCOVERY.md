@@ -48,8 +48,8 @@ Officers: two senior, two mid-level, one new joiner, so we learn if it helps or 
 |---|---|---|
 | Pages sent to the AI | Azure OpenAI, **South India, regional Standard** deployments `claims-vision-in` and `claims-gpt4o-in` | In place |
 | Page reading by position | On our own server, no outside call | In place |
-| Documents, results, audit log | One MongoDB, on the insurer's servers or Indian cloud | In place with the Docker install |
-| Officer sign-in | Local MongoDB accounts and session hashes | Restrict the deployment to India |
+| Documents, results, audit log | Central India VM with persistent MongoDB and GridFS | Private backup and first restore verified |
+| Officer sign-in | Application-managed accounts in Central India | Role checks and expiring sessions |
 
 What to know:
 - Newer models such as GPT-6 Luna can be ordered from South India, but only with processing across Asia Pacific or worldwide. That breaks the rule above, so we use them only on made-up claims.

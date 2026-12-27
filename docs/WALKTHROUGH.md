@@ -28,11 +28,11 @@ All demo claims are synthetic client-pack files. They go through the real app: u
 - **M7 without breaking queued claims?** Rules are picked by admission date when a worker reaches the claim. The gate showed 0 of 76 historical results changed.
 - **Why does gold approve reduced payments?** The labels follow a size-of-cut threshold: approvals are ≥ 98.46% of the bill and partials ≤ 90.88% ([RULE_ASSUMPTIONS.md](RULE_ASSUMPTIONS.md) A1). We kept that behaviour, made the share an admin setting and raised it with the client.
 - **Contradictory requirements?** Follow the client's data, write the assumption down, make it one setting, and ask.
-- **Data in India?** Regional Azure deployments in South India, local OCR, and the database on Starr's servers through the Docker install. Use synthetic data until the application, backups and core locations have been verified ([SECURITY.md](SECURITY.md)).
+- **Data in India?** Central India hosts the app, accounts, data and private backups. South India hosts regional inference. The CloudFront sandbox location remains unverified. [Review the boundaries](SECURITY.md) before using real data.
 - **AI reliability?** First-run scores on new layouts, the public hook run, the holdout and the safety evals, all with their dates.
 - **AI down?** The breaker pauses calls and claims retry with backoff. After that, the plain-code reader is used and the claim goes to an officer. It is never paid on a guess.
 - **What failed first?** Bad photos (fraud precision 0.40), new layouts (decisions 42%), an upside-down page read as an invented bill that added up. Each became a test.
-- **Before full rollout?** Real handwriting and real hospital bills, Starr's sign-in, India hosting confirmed, backups, the model quota ordered, and the Annexure II list from Starr.
+- **Before full rollout?** Validate genuine handwriting, obtain the network list and Annexure II, prove core residency, test peak load, monitor restores and agree the approval label with Starr.
 
 ## Rehearsal notes
 
