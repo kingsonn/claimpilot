@@ -83,22 +83,32 @@ The table above is the easy test. These are harder, use the live models, and fou
 
 ## Run it
 
-**On your own servers** (Docker Compose: web, API, 2 workers, MongoDB):
-```bash
-cp deploy/env.example .env      # fill in the Azure, core system and sign-in keys
-docker compose up -d --build    # http://localhost:8080
-docker compose exec api python -m copilot.seed    # optional: load the sample claims
-```
-**Tests:** `pip install -r deploy/requirements.txt pytest && pytest` (417 pass). Use `make test`, `make evals`, `make holdout`, `make fraud`, `make hook BASE=https://host` and `make health`.
+Use a clean checkout. Copy deploy/env.example to .env once, then set ADMIN_EMAIL, Azure inference settings and the sandbox SOAP settings. Never put provisioning credentials in this file. With a filled runtime file, run from the repository root.
 
-**Automatic checks:** `.github/workflows/ci.yml` runs the tests, the cached evals and gates, the holdout and fraud cases, a frozen-lockfile frontend build, and the Docker Compose build and boot. Live Azure and hook checks run only when started by hand, with repository secrets. An independent review reported that the workflow passed at commit `9db34d9`: tests, frontend build, Docker Compose build and worker registration. The workflow now also checks that the API, database and at least one worker are up, and that the running build is the commit under test.
+~~~sh
+docker compose -p claimpilot27 up -d --build
+docker compose -p claimpilot27 exec api python -m copilot.access
+docker compose -p claimpilot27 exec api python -m copilot.seed
+~~~
 
-**Docker status:** the reviewer's GitHub Actions run built and started the compose stack at `9db34d9`. This sandbox has no Docker, so it was not run here. Checked instead:
-- the backend requirements resolve: `pip install --dry-run`, 57 packages;
-- the frontend installs from the committed lockfile with `--frozen-lockfile`;
-- the production frontend build succeeds.
+Open http://localhost:8080. The second command privately asks twice for a 14–256 character administrator password. It refuses a populated account database. Use Team to create accounts, reset passwords and disable access. No public registration. Passwords use Argon2id. MongoDB stores session digests with a sliding one-hour idle deadline and a 12-hour absolute limit. State changes require the same-origin client header. Serve the frontend and API on the same origin. Set COOKIE_SECURE=true for HTTPS.
 
-The lockfile is kept at `deploy/frontend-yarn-v1.txt`, which `Dockerfile.frontend` copies, because the hosting platform does not commit `frontend/yarn.lock`. Azure, Clerk and the SOAP core are outside services: the install starts without them, but reading, sign-in and decision sync need them. Set `PUBLIC_BASE_URL` when the hook sits behind a proxy that rewrites the host.
+The seed imports 60 client files and 16 M7 cases into demo-pack and demo-change. It skips existing imports. It uses cached readings and runs policy retrieval, verification, interpretation and adjudication through workers. Some Azure calls still occur. Historical reading costs are included in the displayed estimate. Use python -m copilot.seed --fresh in a separate empty installation for live ingestion. Never use expected answers as inputs. Demo, desk and hook records have separate duplicate and balance scopes.
+
+For an isolated regression run copy the runtime settings into another clean checkout with a distinct Compose project, DB_NAME and host port. Enable EVAL_HOOK_ENABLED and set PUBLIC_BASE_URL to that installation. POST /api/eval/claims returns a status_url. Poll it until ready or failed. Use public synthetic links, including --files-base when testing on localhost. The downloader blocks private network destinations. Keep sequential duplicates in the same database. See [evaluation details](docs/EVALUATION.md).
+
+~~~sh
+python -m pip install -r deploy/requirements.txt pytest
+python -m pytest -q
+python evals/run_evals.py --check
+python evals/gates.py
+python evals/replay_blind.py
+python evals/holdout_rules.py --check
+python evals/fraud_cases.py --check
+python evals/e2e_hook.py --base https://YOUR-ISOLATED-HOST --set gold --sequential --strict
+~~~
+
+CI supplies MongoDB for integration tests and checks frozen Yarn installation, Docker startup, version and worker readiness. The lockfile is deploy/frontend-yarn-v1.txt. The 27 December local baseline passed 417 tests and the independent branch passed 504. Local HTTP tests with real Azure inference scored 20/20 gold and 16/16 M7 on a development build. [Timing, costs and limitations](docs/EVALUATION.md). Cached reruns reproduced the table above, 76 stable outputs, 44/44 holdout and 32/32 fraud cases. These results do not establish public uptime. The earlier hosted results below and in the repository reports are historical. [Open the independent Azure pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com) or POST synthetic cases to [the evaluation endpoint](https://claimpilot-starr-in.centralindia.cloudapp.azure.com/api/eval/claims). The endpoint is public and incurs inference cost. Use synthetic documents only. See the [pilot deployment and recovery instructions](docs/RUNBOOK.md), [residency boundaries](docs/SECURITY.md) and [demo](docs/WALKTHROUGH.md).
 
 **Read the documents again with Azure:** delete `evals/cache/pack` and `evals/cache/change`, then `python evals/extract_pack.py`.
 

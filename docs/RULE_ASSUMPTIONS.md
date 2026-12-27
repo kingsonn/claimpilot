@@ -33,15 +33,15 @@ Clause 1.3: "Sum insured is the maximum amount payable in a policy year". Clause
 |---|---|---|---|
 | **A. Historical financial rules** | Room-rent limits, proportional deduction, non-payables, waiting periods, sub-limits, age co-pay, sum insured | `Ruleset("2026.1")`, admissions before 1 Jan 2027 | `rules.RULESETS[0]` |
 | **B. The 2027 change (M7)** | Day-care classification, no room cap on day-care, network co-pay +15% capped at 30% | `Ruleset("2027.1")`, admissions from 1 Jan 2027 | `rules.RULESETS[1]` |
-| **C. Eligibility quality check** | Is a listed day-care procedure shown as *done*? | `ELIGIBILITY_CHECKS = "2026-12-28"`, stored on every result and in the `adjudicated` audit event | `rules.procedure_evidence` |
+| **C. Eligibility quality check** | Is a listed day-care procedure shown as *done*? | `ELIGIBILITY_CHECKS = "2026-12-27-context-v2"`, stored on every result and in the `adjudicated` audit event | `rules.procedure_evidence` |
 
 - **Classification (B)** is exactly as the change request says. From 1 Jan 2027 a claim is `daycare` if the discharge summary says "day care" or "day-care", or if admission and discharge are on the same date. Eligibility never changes the claim type.
 - **Eligibility (C)** reads the procedure field, the discharge summary and the bill lines.
   - Each mention of cataract surgery, dialysis, chemotherapy, lithotripsy, tonsillectomy or endoscopy is placed in one of these states: performed, planned, cancelled or postponed, not done (including refused, ruled out, withheld and "not required"), history only, or a bare mention.
   - The last cue in the clause decides the state. "Planned but later cancelled" counts as cancelled. "Postponed yesterday and completed today" counts as performed.
   - "After" or "following" the procedure means it was done ("No complications after dialysis"). A bare "no" only counts straight before the procedure ("No dialysis required"), not anywhere near it.
-  - A bare name in the procedure field or on a bill line counts as done.
-- **Outcome.** The claim is eligible when a mention is performed or a bare mention, and nothing says it was not done or was cancelled.
+  - A procedure field or treatment charge can document abbreviated care. History or plans alone override an unqualified label. A discharge mention alone is insufficient.
+- **Outcome.** The claim is eligible when treatment is performed or supported by treatment documentation, and nothing says it was not done or was cancelled.
   - If one place shows the procedure done and another says not done or cancelled, the claim goes to `query`: "papers disagree".
   - Planned, cancelled, not done, history only, or no procedure named also send the claim to `query`, with the reason.
   - Eligibility never rejects a claim, and it never changes rupees. Exclusions such as waiting periods still decide first. No new hook field was added.

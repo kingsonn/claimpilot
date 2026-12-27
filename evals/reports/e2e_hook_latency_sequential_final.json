@@ -15,23 +15,27 @@
  },
  "strict": false,
  "claims": 3,
- "finished": 0,
- "not_finished_or_failed": 3,
- "fully_right": 3,
- "schema_ok": 0.0,
- "payable_exact": 0.0,
- "decision_accuracy": 0.0,
- "claim_type_accuracy": 0.0,
- "fraud_flags_exact": 0.0,
- "fields_all_right": 0.0,
- "field_accuracy": 0.0,
+ "finished": 3,
+ "not_finished_or_failed": 0,
+ "fully_right": 0,
+ "schema_ok": 1.0,
+ "payable_exact": null,
+ "decision_accuracy": null,
+ "claim_type_accuracy": null,
+ "fraud_flags_exact": null,
+ "fields_all_right": null,
+ "field_accuracy": null,
  "payable_mean_error_inr": null,
  "payable_max_error_inr": null,
- "fraud_precision": 1.0,
- "fraud_recall": 1.0,
- "query_rate": 0.0,
+ "fraud_precision": null,
+ "fraud_recall": null,
+ "query_rate": null,
  "wrong_payment_recommendations": 0,
- "latency_s": null,
+ "latency_s": {
+  "p50": 27.9,
+  "p95": 40.2,
+  "max": 40.2
+ },
  "problems": 0,
  "stage_ms_median": {
   "clause_reading": 1,
@@ -146,5 +150,13 @@
     "queue_wait_s": 0.01
    }
   }
- ]
+ ],
+ "correction": "Recomputed from stored rows on 2026-12-27. No new inference.",
+ "submitted": 3,
+ "queued": 0,
+ "failed": 0,
+ "timed_out": 0,
+ "scored": 0,
+ "timing_only": 3,
+ "schema_valid": 3
 }

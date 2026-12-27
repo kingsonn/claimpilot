@@ -97,9 +97,10 @@ def schema_errors(body: dict) -> list[str]:
     return errs
 
 
-def same(a, b) -> bool:
-    n = lambda v: re.sub(r"[^a-z0-9.]", "", str(int(v) if isinstance(v, float) and v == int(v) else v).lower())
-    return n(a) == n(b)
+if __package__:
+    from .comparison import same
+else:
+    from comparison import same
 
 
 def judge(final: dict, want: dict) -> dict:
@@ -119,24 +120,35 @@ def judge(final: dict, want: dict) -> dict:
 
 
 def summarise(cases: list[dict], meta: dict) -> dict:
-    n, done = len(cases), [c for c in cases if "parts" in c]
-    rate = lambda part: sum(c["parts"][part] for c in done) / n if n else 0.0
+    n = len(cases)
+    finished = [c for c in cases if "parts" in c or c.get("status") == "ready"]
+    done = [c for c in finished if "parts" in c]
+    expected = [c for c in cases if c.get("scored", True)]
+    count = len(expected)
+    rate = lambda part: sum(c["parts"][part] for c in done) / count if count else None
+    valid = sum(c.get("schema_errors") == [] for c in finished)
+    timed_out = sum(c.get("error") == "did not finish in time" for c in cases)
+    fields = sum(len(c.get("expected_fields", FIELD_KEYS)) for c in expected)
     errs = [c["payable_error"] for c in done if c["payable_error"] is not None]
-    lat = [c["total_s"] for c in done if c.get("total_s") is not None]
+    lat = [c["total_s"] for c in finished if c.get("total_s") is not None]
     tp = sum(len(set(c["got"]["fraud_flags"] or []) & set(c["want"]["fraud_flags"])) for c in done)
     said = sum(len(c["got"]["fraud_flags"] or []) for c in done)
-    planted = sum(len(c["want_flags"]) for c in cases)
+    planted = sum(len(c.get("want_flags", [])) for c in expected)
     pct = lambda xs, q: sorted(xs)[min(len(xs) - 1, max(0, round(q * len(xs)) - 1))] if xs else None
-    return {**meta, "claims": n, "finished": len(done), "not_finished_or_failed": n - len(done), "fully_right": sum(c.get("ok", False) for c in cases),
-            "schema_ok": rate("schema"), "payable_exact": rate("payable"), "decision_accuracy": rate("decision"), "claim_type_accuracy": rate("claim_type"),
+    return {**meta, "claims": n, "submitted": n, "queued": sum("queued" in c.get("states", []) for c in cases),
+            "finished": len(finished), "not_finished_or_failed": n - len(finished),
+            "failed": n - len(finished) - timed_out, "timed_out": timed_out,
+            "scored": len(done), "timing_only": n - count, "schema_valid": valid,
+            "fully_right": sum(c["ok"] for c in done),
+            "schema_ok": valid / n if n else None, "payable_exact": rate("payable"), "decision_accuracy": rate("decision"), "claim_type_accuracy": rate("claim_type"),
             "fraud_flags_exact": rate("fraud_flags"), "fields_all_right": rate("fields"),
-            "field_accuracy": round(sum(v for c in done for v in c["fields_right"].values()) / (len(FIELD_KEYS) * n), 4) if n else 0.0,
+            "field_accuracy": round(sum(v for c in done for v in c["fields_right"].values()) / fields, 4) if fields else None,
             "payable_mean_error_inr": statistics.mean(errs) if errs else None, "payable_max_error_inr": max(errs, default=None),
-            "fraud_precision": round(tp / said, 3) if said else 1.0, "fraud_recall": round(tp / planted, 3) if planted else 1.0,
-            "query_rate": sum(c["got"]["decision"] == "query" for c in done) / n if n else 0.0,
+            "fraud_precision": round(tp / said, 3) if said else None, "fraud_recall": round(tp / planted, 3) if planted else None,
+            "query_rate": sum(c["got"]["decision"] == "query" for c in done) / len(done) if done else None,
             "wrong_payment_recommendations": sum(c["got"]["decision"] in ("approve", "partial") and not c["ok"] for c in done),
             "latency_s": {"p50": statistics.median(lat), "p95": pct(lat, 0.95), "max": max(lat)} if lat else None,
-            "problems": sum(not c.get("ok", False) for c in cases)}
+            "problems": n - sum(bool(c.get("ok")) and c.get("schema_errors") == [] for c in finished)}
 
 
 def run_one(http, base, files_base, c, a, deadline) -> dict:
@@ -217,12 +229,15 @@ def main(argv=None):
     cases = []
     for x in runs:
         w, final = want[x["claim_id"]], x.get("final")
-        row = {"claim_id": x["claim_id"], "states": x["states"], "error": x["error"], "ack_s": x.get("ack_s"), "want_flags": w["fraud_flags"] if w else []}
+        row = {"scored": w is not None, "expected_fields": sorted(FIELD_KEYS.intersection(w or {})), "claim_id": x["claim_id"], "states": x["states"], "error": x["error"], "ack_s": x.get("ack_s"), "want_flags": w["fraud_flags"] if w else []}
         if w is None and final is not None:
             row |= {"scored": False, "status": final.get("status"), "schema_errors": schema_errors(final) if final.get("status") == "ready" else None,
-                    "total_s": round(x["done"] - x["t0"], 1), "ok": final.get("status") == "ready" and not schema_errors(final)}
+                    "total_s": round(x["done"] - x["t0"], 1), "ok": final.get("status") == "ready" and not schema_errors(final) and x.get("stable", False)}
             row["error"] = row["error"] or (None if row["ok"] else f"status {final.get('status')}")
-            row["timing"] = http.get(f"{x['url']}/timing").json()
+            try:
+                row["timing"] = http.get(f"{x['url']}/timing").json()
+            except Exception:
+                row["timing"] = None
         elif final is None:
             row["error"] = row["error"] or "did not finish in time"
         elif final.get("status") == "failed":
@@ -249,7 +264,8 @@ def main(argv=None):
     stages = [c["timing"]["stage_ms"] for c in cases if c.get("timing") and c["timing"].get("stage_ms")]
     if stages:
         report["stage_ms_median"] = {k: statistics.median(s[k] for s in stages if k in s) for k in sorted({k for s in stages for k in s})}
-        report["queue_wait_s_median"] = statistics.median([c["timing"]["queue_wait_s"] for c in cases if c.get("timing") and c["timing"].get("queue_wait_s") is not None] or [0])
+        waits = [c["timing"]["queue_wait_s"] for c in cases if c.get("timing") and c["timing"].get("queue_wait_s") is not None]
+        report["queue_wait_s_median"] = statistics.median(waits) if waits else None
         report["ack_s_median"] = statistics.median([c["ack_s"] for c in cases if c.get("ack_s") is not None] or [0])
     report["cases"] = cases
     out = ROOT / f"evals/reports/e2e_hook_{a.set}_{mode}{('_' + a.tag) if a.tag else ''}.json"

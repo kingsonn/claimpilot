@@ -1,0 +1,8 @@
+# Pre-create /srv/claimpilot/mongo on the mounted data disk.
+volumes:
+  claims-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /srv/claimpilot/mongo

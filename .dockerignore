@@ -5,3 +5,14 @@ node_modules
 .env
 **/__pycache__
 frontend/build
+
+**/.env.*
+**/*.env
+**/*.key
+**/*.pem
+**/credentials.json
+**/.credentials
+.gitconfig
+**/*.pfx
+**/*.p12
+**/*.archive.gz

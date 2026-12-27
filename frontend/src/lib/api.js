@@ -1,11 +1,10 @@
 import axios from "axios";
 
-export const api = axios.create({ baseURL: `${process.env.REACT_APP_BACKEND_URL}/api` });
-
-api.interceptors.request.use(async (config) => {
-  const token = await window.Clerk?.session?.getToken();
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
+export const api = axios.create({ baseURL: "/api", headers: { "X-ClaimPilot": "1" } });
+api.interceptors.response.use(undefined, (error) => {
+  if (error.response?.status === 401 && !["/me", "/auth/login"].includes(error.config?.url))
+    window.location.replace("/sign-in");
+  return Promise.reject(error);
 });
 
 export const get = (url, params) => api.get(url, { params }).then((r) => r.data);

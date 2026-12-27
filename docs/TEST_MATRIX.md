@@ -17,7 +17,7 @@
 | Guardrails, fallback reader, Hindi reasons for every rule text | `tests/test_safety.py` | unit |
 | Layouts, page direction, fast lane | `tests/test_layouts.py`, `tests/test_upright.py`, `tests/test_fastlane.py` | unit |
 | Approval share, handwriting score | `tests/test_settings.py` | unit |
-| Officer API: briefing, approval share, handwriting over HTTP with Clerk tickets | `backend/tests/test_iter4_features.py` | integration (live preview) |
+| Historical hosted integration only, superseded for local auth by tests/test_local_auth.py | `backend/tests/test_iter4_features.py` | integration (live preview) |
 | Gold 20, change 16, pack 60 regression and baseline gate | `evals/run_evals.py --check`, `evals/gates.py` | cached |
 | Five blind layout sets | `evals/replay_blind.py` | cached |
 | Public hook end to end, fresh reading | `evals/e2e_hook.py` | deployed |

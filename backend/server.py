@@ -9,14 +9,14 @@ from pathlib import Path
 from datetime import timedelta
 
 from fastapi import FastAPI, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
 
 try:
-    from backend.clerk_auth import clerk_router
     from backend.copilot import ai, rules, soap_core
     from backend.copilot import access, api, briefing, handwriting, hook, pipeline, scorecard, settings, store
 except ModuleNotFoundError:
-    from clerk_auth import clerk_router
     from copilot import ai, rules, soap_core
     from copilot import access, api, briefing, handwriting, hook, pipeline, scorecard, settings, store
 
@@ -26,17 +26,25 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    index_task = asyncio.create_task(store.ensure_indexes())
+    await store.ensure_indexes()
     # Set RUN_WORKERS=false on API pods when workers run as their own deployment (python -m copilot.worker).
     tasks = pipeline.start() if os.environ.get("RUN_WORKERS", "true").lower() == "true" else []
     yield
-    for t in [*tasks, index_task]:
+    for t in tasks:
         t.cancel()
-    await asyncio.gather(*tasks, index_task, return_exceptions=True)
+    await asyncio.gather(*tasks, return_exceptions=True)
     store.mongo.close()
 
 
 app = FastAPI(title="Starr Claims Copilot", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, error):
+    # Never echo submitted passwords, document text or signed URLs.
+    return JSONResponse(status_code=422, content={"detail": [
+        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in error.errors()
+    ]})
 
 
 @app.get("/api/health")
@@ -88,7 +96,7 @@ async def ready(response: Response, require_workers: bool = False):
     return out
 
 
-for r in (clerk_router, access.router, hook.router, api.router, scorecard.router, settings.router, briefing.router, handwriting.router):
+for r in (access.router, hook.router, api.router, scorecard.router, settings.router, briefing.router, handwriting.router):
     app.include_router(r)
 
-app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=os.environ.get("CORS_ORIGINS", "").split(","), allow_methods=["*"], allow_headers=["*"])

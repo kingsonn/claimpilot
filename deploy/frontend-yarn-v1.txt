@@ -1105,24 +1105,6 @@
   resolved "https://registry.yarnpkg.com/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz#75a2e8b51cb758a7553d6804a5932d7aace75c39"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@clerk/react@6.17.0":
-  version "6.17.0"
-  resolved "https://registry.yarnpkg.com/@clerk/react/-/react-6.17.0.tgz#0439ea198ad3e345c30b239877e3756d468dfcd9"
-  integrity sha512-0luuv9yXXfEuXnG15zE9CRLC4DQNe+BvsochIu06uIyEVNW2BZJfux9JI5BCaUCCfCKd4TgWA2Mh5T1ST5z5Yw==
-  dependencies:
-    "@clerk/shared" "^4.34.0"
-    tslib "2.8.1"
-
-"@clerk/shared@^4.34.0":
-  version "4.55.0"
-  resolved "https://registry.yarnpkg.com/@clerk/shared/-/shared-4.55.0.tgz#bfd447b38db71e6025156d98d76f92a9e38762ba"
-  integrity sha512-cOh2FU5tMyU0eyDArcdfSWJDyvpYzL/JeXcQnarBTDzI1p6QGLcdTEN1l56imR8Hs6Af7JQ7DrAXwGizVIai0g==
-  dependencies:
-    "@tanstack/query-core" "^5.101.4"
-    dequal "2.0.3"
-    glob-to-regexp "0.4.1"
-    js-cookie "3.0.8"
-
 "@craco/craco@7.1.0":
   version "7.1.0"
   resolved "https://registry.yarnpkg.com/@craco/craco/-/craco-7.1.0.tgz#12bd394c7f0334e214302e4d35a1768f68042fbb"
@@ -1253,16 +1235,6 @@
   version "2.2.0"
   resolved "https://registry.yarnpkg.com/@csstools/selector-specificity/-/selector-specificity-2.2.0.tgz#2cbcf822bf3764c9658c4d2e568bd0c0cb748016"
   integrity sha512-+OJ9konv95ClSTOJCmMZqpd5+YGsB2S+x6w3E1oaM8UuR5j8nTNHYSz8c9BEPGDOCMQYIEEGlVPj/VY64iTbGw==
-
-"@emergentbase/overlay@https://assets.emergent.sh/npm/emergentbase-overlay-0.1.31.tgz":
-  version "0.1.31"
-  resolved "https://assets.emergent.sh/npm/emergentbase-overlay-0.1.31.tgz#34ef84415d729ae89a1eb6748a53f511cc130b1b"
-  dependencies:
-    "@jridgewell/trace-mapping" "^0.3.25"
-
-"@emergentbase/visual-edits@https://assets.emergent.sh/npm/emergentbase-visual-edits-1.0.18.tgz":
-  version "1.0.18"
-  resolved "https://assets.emergent.sh/npm/emergentbase-visual-edits-1.0.18.tgz#8b4788703059197f65e35fa19be6279ee670b7e5"
 
 "@eslint-community/eslint-utils@^4.2.0":
   version "4.9.1"

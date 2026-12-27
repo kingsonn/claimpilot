@@ -9,7 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 D = Decimal
 ASSOCIATED = {"nursing", "doctor_visit", "surgeon", "anaesthetist", "ot"}
-ELIGIBILITY_CHECKS = "2026-12-28"  # day-care procedure evidence; a quality check, separate from the dated financial rulesets
+ELIGIBILITY_CHECKS = "2026-12-27-context-v2"  # day-care procedure evidence; a quality check, separate from the dated financial rulesets
 APPROVE_RATIO = D("0.95")
 
 
@@ -82,9 +82,9 @@ DAY_CARE_PROCEDURES = {
 # What a sentence says about a procedure it names. The last cue in the sentence wins, so "planned but later cancelled" is cancelled
 # and "postponed yesterday and completed today" is performed. A bare "no" only counts straight before the procedure ("no dialysis").
 PROCEDURE_CUES = [
-    ("not_done", r"\b(?:not|never)\s+(?:been\s+|be\s+)?(?:done|performed|given|administered|carried\s+out|undertaken|started|required|indicated|needed|necessary|possible|feasible|undergo\w*)\b|\bcould\s*n[o']t\b|\bunable\s+to\b|\bruled\s+out\b|\brefus\w*|\bdeclin\w*|\bwithheld\b|\babandon\w*|\bcontra-?indicated\b|\bomitted\b"),
+    ("not_done", r"\bnot\s+(?:a\s+)?candidate\b|\bincomplete\w*\b|\b(?:not|never)\s+(?:been\s+|be\s+)?(?:completed|done|performed|given|administered|carried\s+out|undertaken|started|required|indicated|needed|necessary|possible|feasible|undergo\w*)\b|\bcould\s*n[o']t\b|\bunable\s+to\b|\bruled\s+out\b|\brefus\w*|\bdeclin\w*|\bwithheld\b|\babandon\w*|\bcontra-?indicated\b|\bomitted\b"),
     ("cancelled", r"\bcancel+\w*|\bcalled\s+off\b|\bpostpon\w*|\bdeferr?\w*"),
-    ("planned", r"\b(?:advis|recommend|plann?|schedul|propos|suggest|consider|refer)\w*|\bto\s+be\s+(?:done|given|started|performed)\b|\bwill\s+(?:undergo|need|require)\b|\bawait\w*|\bnext\s+(?:week|month|visit|cycle|session)\b|\bfor\s+future\b"),
+    ("planned", r"\b(?:may|might|could|possibly|potentially|if needed)\b|\b(?:advis|recommend|plann?|schedul|propos|suggest|consider|refer)\w*|\bto\s+be\s+(?:done|given|started|performed)\b|\bwill\s+(?:undergo|need|require)\b|\bawait\w*|\bnext\s+(?:week|month|visit|cycle|session)\b|\bfor\s+future\b"),
     ("historical", r"\bhistory\s+of\b|\bh/o\b|\bk/c/o\b|\bknown\s+case\s+of\b|\bprevious(?:ly)?\b|\bprior\b|\bin\s+the\s+past\b|\bearlier\s+(?:had|underwent)\b"),
     ("performed", r"\b(?:performed|done|completed|underwent|undergone|given|administered|carried\s+out|uneventful|successful\w*|tolerated)\b"),
 ]
@@ -99,10 +99,18 @@ def _cues(text: str) -> list[tuple[int, int, str]]:
 
 def _mention_status(sentence: str, m: re.Match, source: str, tail: str = "") -> str:
     """tail: the comma-separated part after this one when it names no procedure itself ("Dialysis, not done")."""
+    # Stop at a new subject, retaining coordinated verbs and explicit later completion.
+    boundary = r"\b(?:and|but|while|then)\s+(?!(?:was |is |later |subsequently )?(?:completed|performed|done|administered|given)\b)"
+    rest = sentence[m.end():]
+    cut = re.search(boundary, rest, re.I)
+    if cut and not re.search(r"\b(?:session|cycle|procedure)\b", rest[cut.end():], re.I):
+        sentence = sentence[:m.end() + cut.start()]
     found = _cues(sentence)
-    if not found and tail:
+    if re.search(r"\b(?:planned|scheduled|advised)\s+(?:on admission|initially|at intake)\b", sentence, re.I):
+        return "initial_plan" if not any(k != "planned" for _, _, k in found) else max(found)[2]
+    if not found and tail and re.match(r"\s*(?:not|never|done|performed|given|completed|administered|cancel\w*|deferred|postponed|refused|withheld|planned|scheduled)\b", tail, re.I):
         found = [(len(sentence) + a, len(sentence) + b, kind) for a, b, kind in _cues(tail)]
-    negated = [(a, b) for a, b, kind in found if kind == "not_done"]
+    negated = [(a, b) for a, b, kind in found if kind in ("not_done", "planned", "historical")]
     cues = [(a, kind) for a, b, kind in found if kind != "performed" or not any(x <= a and a - y <= 12 for x, y in negated)]  # "not ... given", "could not be given"
     before = sentence[:m.start()]
     if DONE_BEFORE.search(before):
@@ -111,7 +119,11 @@ def _mention_status(sentence: str, m: re.Match, source: str, tail: str = "") -> 
         cues.append((m.start(), "not_done"))
     if cues:
         return max(cues)[1]
-    return "performed" if source in ("procedure", "bill") else "mentioned"
+    if source in ("procedure", "bill") and not re.search(r"\b(?:consult|evaluation|assessment|discussion|counselling|advice|workup)\w*", sentence, re.I):
+        return "documented"
+    if re.search(r"\bphaco\w*\s+with\s+iol\b", sentence, re.I):
+        return "documented"
+    return "mentioned"
 
 
 def procedure_evidence(facts: dict) -> dict:
@@ -123,15 +135,17 @@ def procedure_evidence(facts: dict) -> dict:
     for name, rx in DAY_CARE_PROCEDURES.items():
         for source, text in sources:
             for sentence in SENTENCE.findall(text):
-                parts = sentence.split(",")
+                parts = re.split(r",|\b(?:and|but|while)\s+(?=(?:" + "|".join(DAY_CARE_PROCEDURES.values()) + r"))", sentence, flags=re.I)
                 for i, part in enumerate(parts):
                     following = parts[i + 1] if i + 1 < len(parts) else ""
                     tail = "" if any(re.search(r, following, re.I) for r in DAY_CARE_PROCEDURES.values()) else following
                     for m in re.finditer(rx, part, re.I):
                         seen.setdefault(name, []).append(_mention_status(part, m, source, tail))
     for name, states in seen.items():
-        done = {"performed", "mentioned"} & set(states)
+        done = {"performed", "documented"} & set(states)
         against = {"not_done", "cancelled"} & set(states)
+        if "performed" not in states:
+            against |= {"historical", "planned"} & set(states)
         if done and against:
             return {"procedure": name, "done": False, "conflict": True, "states": sorted(set(states))}
         if done:

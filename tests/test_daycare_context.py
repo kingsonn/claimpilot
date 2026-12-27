@@ -77,3 +77,17 @@ def test_longer_stays_are_not_touched_by_the_day_care_check():
 def test_classification_does_not_depend_on_eligibility():
     assert day("Dialysis not done")["claim_type"] == "daycare"
     assert rules.adjudicate(claim(adm="2027-02-02", dis="2027-02-03", discharge_text="Day-care admission. Dialysis not done", lines=(("Pharmacy", 5000),)), SMART)["claim_type"] == "daycare"
+
+
+@pytest.mark.parametrize("adm,kind", [("2026-12-31", "inpatient"), ("2027-01-01", "daycare")])
+@pytest.mark.parametrize("procedure", ["Dialysis", "Endoscopy", "Chemotherapy", "Lithotripsy", "Tonsillectomy", "Cataract surgery"])
+@pytest.mark.parametrize("phrase", ["{} was not done but medication given.", "{} was not completed.",
+                                     "Not a candidate for {}.", "{} may be needed.", "History of {}.", "{} scheduled next week."])
+def test_unconfirmed_procedure(adm, kind, procedure, phrase):
+    for label in (None, procedure):
+        result = day(phrase.format(procedure), procedure=label, adm=adm)
+        assert (result["claim_type"], result["decision"]) == (kind, ASK)
+
+
+def test_mention_alone_is_not_evidence():
+    assert day("Discussion about dialysis")["decision"] == ASK

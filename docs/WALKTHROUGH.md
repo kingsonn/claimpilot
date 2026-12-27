@@ -4,8 +4,8 @@ All demo claims are synthetic client-pack files. They go through the real app: u
 
 | Min | Show | Claim to use |
 |---|---|---|
-| 0:00 | The problem: 40,000 claims a month, 10 to 40 pages each, a 4-day turnaround. The officer stays the decision maker ([DISCOVERY.md](DISCOVERY.md)) | |
-| 0:40 | Upload a claim it has not seen (Upload, or Batch upload with a folder), then watch the progress per page | any `data/blind_cases_5/BN-*` |
+| 0:00 | The problem: 40,000 claims a month, 10 to 40 pages each, a 4-day turnaround. Five pilot officers retain decision authority ([DISCOVERY.md](DISCOVERY.md)) | |
+| 0:40 | Upload a claim it has not seen (Upload, or Batch upload with a folder), then watch the progress per page | any `data/blind_cases_5/BQ-*` |
 | 1:30 | **A** clean in-patient claim: click the name, dates and total to open the page with the value highlighted | CLM001 |
 | 2:00 | **B** room rent above the limit: expand the payable. Each line shows billed, paid, deduction, reason and clause 4.1 or 4.2 | CLM003 |
 | 2:40 | **C** duplicate bill: CR-15 reuses CR-02's bill. The flag shows the earlier claim and what matched. Then the Fraud map | CR-02, then CR-15 |
@@ -28,8 +28,17 @@ All demo claims are synthetic client-pack files. They go through the real app: u
 - **M7 without breaking queued claims?** Rules are picked by admission date when a worker reaches the claim. The gate showed 0 of 76 historical results changed.
 - **Why does gold approve reduced payments?** The labels follow a size-of-cut threshold: approvals are ≥ 98.46% of the bill and partials ≤ 90.88% ([RULE_ASSUMPTIONS.md](RULE_ASSUMPTIONS.md) A1). We kept that behaviour, made the share an admin setting and raised it with the client.
 - **Contradictory requirements?** Follow the client's data, write the assumption down, make it one setting, and ask.
-- **Data in India?** Regional Azure deployments in South India, local OCR, and the database on Starr's servers through the Docker install. The demo host and Clerk are not in India, so only synthetic data goes there ([SECURITY.md](SECURITY.md)).
+- **Data in India?** Regional Azure deployments in South India, local OCR, and the database on Starr's servers through the Docker install. Use synthetic data until the application, backups and core locations have been verified ([SECURITY.md](SECURITY.md)).
 - **AI reliability?** First-run scores on new layouts, the public hook run, the holdout and the safety evals, all with their dates.
 - **AI down?** The breaker pauses calls and claims retry with backoff. After that, the plain-code reader is used and the claim goes to an officer. It is never paid on a guess.
 - **What failed first?** Bad photos (fraud precision 0.40), new layouts (decisions 42%), an upside-down page read as an invented bill that added up. Each became a test.
 - **Before full rollout?** Real handwriting and real hospital bills, Starr's sign-in, India hosting confirmed, backups, the model quota ordered, and the Annexure II list from Starr.
+
+## Rehearsal notes
+
+Use the demo batches, not hook records. Before the timer starts, confirm that workers are healthy, set the five pilot members in Team and open the scorecard. Prepare a real handwritten synthetic Hindi note on paper, including a fictitious patient name, dates, diagnosis and amount. Photograph it upright in even light. Upload the single page in Handwriting, enter the independent transcription and field truth before reading the prediction, then show both field matches and text accuracy. No genuine handwriting benchmark is claimed.
+
+- **How does login work?** An administrator creates users. The browser holds an opaque HTTP-only cookie. Each request checks a MongoDB session, the current account generation, access and role. Password resets invalidate the old generation.
+- **Worker crash?** A worker renews a 90-second lease every 25 seconds. Another worker reclaims expired jobs and reuses stored pages. Monitor worker count, queue age, stage times, retries and reconciliation mismatches.
+- **Which checks run on backlog?** Admission dates select the money rules. Pending work uses the deployed evidence check and records its version at adjudication. Drain workers before changing that version if a cohort must be frozen. Deployments never rewrite completed decisions.
+- **Updates?** Test a commit, back up, roll out the pinned version, check readiness and version, and retain the previous images. See RUNBOOK.md for the cost model and recovery steps.

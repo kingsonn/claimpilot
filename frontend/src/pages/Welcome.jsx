@@ -13,7 +13,6 @@ export default function Welcome() {
           <p className="mt-5 max-w-md text-base text-white/80">The copilot reads the hospital file, applies the policy and points out what looks wrong. The claims officer decides.</p>
           <div className="mt-8 flex gap-3">
             <Button asChild size="lg" className="bg-[#ff9f1c] text-[#121a30] hover:bg-[#ffb347]"><Link to="/sign-in" data-testid="sign-in-link">Sign in</Link></Button>
-            <Button asChild size="lg" variant="outline" className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"><Link to="/sign-up" data-testid="sign-up-link">Create account</Link></Button>
           </div>
         </div>
         <figure className="rise self-center rounded-md bg-white p-5 text-[#121a30] sm:p-7" style={{ animationDelay: "120ms" }}>

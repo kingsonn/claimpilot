@@ -1,25 +1,42 @@
-"""Who may do what. One shared claims desk, two roles, by invitation only. Role and access are read from the database on every request."""
+"""Local accounts and revocable, opaque sessions."""
+import asyncio
+import hashlib
 import os
+import secrets
+from datetime import timedelta
 
-import requests
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from pydantic import BaseModel, Field, SecretStr
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
-from starlette.concurrency import run_in_threadpool
 
-from .store import audit, db, now
+from .store import audit, db, now, new_id, only_one, ensure_indexes
 
-try:
-    from backend.clerk_auth import require_user
-except ModuleNotFoundError:
-    from clerk_auth import require_user
+ENV = "local"
+IN_ENV = {"env": ENV}
+hasher = PasswordHasher()
+dummy = hasher.hash(secrets.token_urlsafe())
+COOKIE = "cp_session"
+PUBLIC = {"_id": 0, "hash": 0, "generation": 0}
+
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def csrf(request: Request):
+    # Cross-origin forms cannot supply this header. Credentialed CORS stays off.
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("x-claimpilot") != "1":
+        raise HTTPException(403, "Missing request header")
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Cross-site request")
+
 
 ROLES = ["admin", "officer"]
 DEFAULT_ROLE = "officer"
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
-ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
-IN_ENV = {"env": {"$in": [ENV, None]}}
 router = APIRouter(prefix="/api")
 
 
@@ -27,42 +44,78 @@ def effective_role(role) -> str:
     return role if role in ROLES else DEFAULT_ROLE
 
 
-def _profile(user_id: str) -> dict:
-    admins = {e.strip().lower() for e in os.environ.get("ADMIN_EMAIL", "").split(",") if e.strip()}
-    r = requests.get(f"https://api.clerk.com/v1/users/{user_id}", timeout=10,
-                     headers={"Authorization": f"Bearer {os.environ['CLERK_SECRET_KEY']}", "User-Agent": "emergent-app"})
-    r.raise_for_status()
-    u = r.json()
-    verified = [e["email_address"].lower() for e in u["email_addresses"] if (e.get("verification") or {}).get("status") == "verified"]
-    email = verified[0] if verified else (u["email_addresses"][0]["email_address"] if u["email_addresses"] else user_id)
-    name = " ".join(x for x in (u.get("first_name"), u.get("last_name")) if x) or email.split("@")[0]
-    return {"email": email, "name": name, "verified": verified, "admin": bool(admins & set(verified))}
+class Login(BaseModel):
+    email: str = Field(max_length=200)
+    password: SecretStr = Field(max_length=256)
 
 
-async def _starting_access(profile: dict) -> dict:
-    """The named admin and invited people get in. Anyone else waits. Only an address the person has proved is theirs counts."""
-    if profile["admin"]:
-        return {"role": "admin", "access": "active"}
-    invite = await db.invites.find_one({"_id": {"$in": profile["verified"]}, "active": True})
-    return {"role": effective_role(invite["role"]), "access": "active"} if invite else {"role": DEFAULT_ROLE, "access": "waiting"}
+class Password(BaseModel):
+    password: SecretStr = Field(min_length=14, max_length=256)
 
 
-async def identify(user: dict = Depends(require_user)) -> dict:
-    uid = user["user_id"]
-    member = await db.users.find_one({"user_id": uid}, {"_id": 0})
-    if member is None or not member.get("role") or not member.get("email"):
-        found = await run_in_threadpool(_profile, uid)
-        kept = {"role": member["role"], "access": member.get("access", "active")} if member and member.get("role") else await _starting_access(found)
-        profile = {"email": found["email"], "name": found["name"], "verified": found["verified"], **kept}
-        try:
-            member = await db.users.find_one_and_update({"user_id": uid}, {"$set": {**profile, "env": ENV}}, upsert=True, projection={"_id": 0},
-                                                        return_document=ReturnDocument.AFTER)
-        except DuplicateKeyError:
-            member = await db.users.find_one({"user_id": uid}, {"_id": 0})
-    if member.get("env") != ENV:
-        await db.users.update_one({"user_id": uid}, {"$set": {"env": ENV}})
-    # Accounts from before invitations existed have no access field and keep working.
-    return {**member, "env": ENV, "role": effective_role(member["role"]), "access": member.get("access", "active")}
+async def create_account(email, role, password):
+    try:
+        await db.users.insert_one({"_id": email, "email": email, "name": email.split("@")[0],
+                                   "user_id": new_id(), "env": ENV, "role": role, "access": "active",
+                                   "generation": new_id(), "hash": await asyncio.to_thread(hasher.hash, password)})
+    except DuplicateKeyError:
+        raise HTTPException(409, "Account already exists")
+
+
+async def bootstrap(email, password):
+    await ensure_indexes()
+    async with only_one("bootstrap"):
+        if await db.users.count_documents({}):
+            raise HTTPException(409, "Already initialized")
+        await create_account(email, "admin", password.get_secret_value())
+        await audit("system", "SYSTEM", "bootstrap", "admin_created", {"email": email})
+
+
+@router.post("/auth/login", dependencies=[Depends(csrf)])
+async def login(body: Login, request: Request, response: Response):
+    email = body.email.strip().lower()
+    t = now()
+    peer = request.headers.get("x-real-ip") or request.client.host
+    for key, limit in (("account:" + email, 8), ("peer:" + peer, 60)):
+        bucket = digest(key) + str(int(t.timestamp()) // 600)
+        counter = await db.attempts.find_one_and_update({"_id": bucket},
+            {"$inc": {"n": 1}, "$setOnInsert": {"expires": t + timedelta(minutes=11)}},
+            upsert=True, return_document=ReturnDocument.AFTER)
+        if counter["n"] > limit:
+            raise HTTPException(429, "Try again later")
+    user = await db.users.find_one({"_id": email, "access": "active", **IN_ENV})
+    try:
+        await asyncio.to_thread(hasher.verify, user["hash"] if user else dummy, body.password.get_secret_value())
+    except VerificationError:
+        user = None
+    if not user:
+        raise HTTPException(401, "Invalid email or password")
+    token = secrets.token_urlsafe(32)
+    await db.sessions.insert_one({"_id": digest(token), "user_id": user["user_id"], "generation": user["generation"],
+                                  "expires": t + timedelta(hours=1), "until": t + timedelta(hours=12)})
+    response.set_cookie(COOKIE, token, max_age=43200, httponly=True, samesite="strict",
+                        secure=os.getenv("COOKIE_SECURE", "true").lower() != "false", path="/api")
+    return {"ok": True}
+
+
+@router.post("/auth/logout", dependencies=[Depends(csrf)])
+async def logout(request: Request, response: Response):
+    await db.sessions.delete_one({"_id": digest(request.cookies.get(COOKIE, ""))})
+    response.delete_cookie(COOKIE, path="/api")
+    return {"ok": True}
+
+
+async def identify(request: Request, _=Depends(csrf)) -> dict:
+    t = now()
+    session = await db.sessions.find_one_and_update(
+        {"_id": digest(request.cookies.get(COOKIE, "")), "expires": {"$gt": t}, "until": {"$gt": t}},
+        {"$max": {"expires": t + timedelta(hours=1)}})
+    if session:
+        user = await db.users.find_one({"user_id": session["user_id"], "generation": session["generation"],
+                                       "access": "active", **IN_ENV}, PUBLIC)
+        if user:
+            return user
+    raise HTTPException(401, "Sign in required")
 
 
 async def current_member(member: dict = Depends(identify)) -> dict:
@@ -88,38 +141,34 @@ async def me(member: dict = Depends(identify)):
 
 @router.get("/users")
 async def list_users(admin: dict = Depends(require_admin)):
-    people = await db.users.find(IN_ENV, {"_id": 0}).to_list(1000)
-    joined = {e for p in people for e in [p.get("email"), *p.get("verified", [])]}
-    invites = await db.invites.find({"active": True}).sort("at", -1).to_list(1000)
-    return {"roles": ROLES, "users": [{**p, "role": effective_role(p.get("role")), "access": p.get("access", "active")} for p in people],
-            "invites": [{"email": i["_id"], "role": i["role"]} for i in invites if i["_id"] not in joined]}
+    people = await db.users.find(IN_ENV, PUBLIC).to_list(1000)
+    return {"roles": ROLES, "users": people, "invites": []}
 
 
-class InviteIn(BaseModel):
+class InviteIn(Password):
     email: str = Field(max_length=200, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
     role: str = DEFAULT_ROLE
 
 
 @router.post("/invites", status_code=201)
 async def invite(body: InviteIn, admin: dict = Depends(require_admin)):
-    """An allow-list: no email is sent. Someone already waiting under this address is let in at once."""
     if body.role not in ROLES:
         raise HTTPException(403, "Not allowed")
     email = body.email.strip().lower()
-    await db.invites.update_one({"_id": email}, {"$set": {"role": body.role, "active": True, "by": admin["email"], "at": now()}}, upsert=True)
-    let_in = await db.users.update_many({"verified": email, "access": {"$in": ["waiting", "removed"]}, **IN_ENV}, {"$set": {"access": "active", "role": body.role}})
-    await audit("system", "SYSTEM", admin["email"], "person_invited", {"email": email, "role": body.role, "was_waiting": bool(let_in.modified_count)})
-    return {"email": email, "role": body.role, "let_in": let_in.modified_count}
+    await create_account(email, body.role, body.password.get_secret_value())
+    await audit("system", "SYSTEM", admin["email"], "account_created", {"email": email, "role": body.role})
+    return {"email": email, "role": body.role}
 
 
-@router.post("/invites/withdraw")
-async def withdraw(body: InviteIn, admin: dict = Depends(require_admin)):
-    email = body.email.strip().lower()
-    done = await db.invites.update_one({"_id": email, "active": True}, {"$set": {"active": False}})
-    if not done.modified_count:
+@router.post("/users/{user_id}/password")
+async def reset(user_id: str, body: Password, admin: dict = Depends(require_admin)):
+    value = await asyncio.to_thread(hasher.hash, body.password.get_secret_value())
+    target = await db.users.find_one_and_update({"user_id": user_id, **IN_ENV},
+                                                 {"$set": {"generation": new_id(), "hash": value}}, projection=PUBLIC)
+    if not target:
         raise HTTPException(404, "Not found")
-    await audit("system", "SYSTEM", admin["email"], "invite_withdrawn", {"email": email})
-    return {"email": email}
+    await audit("system", "SYSTEM", admin["email"], "password_reset", {"email": target["email"]})
+    return {"ok": True}
 
 
 class AccessIn(BaseModel):
@@ -134,9 +183,7 @@ async def set_access(user_id: str, body: AccessIn, admin: dict = Depends(require
     if user_id == admin["user_id"]:
         raise HTTPException(409, "You cannot close your own access")
     access = "active" if body.active else "removed"
-    await db.users.update_one({"user_id": user_id}, {"$set": {"access": access}})
-    if not body.active:
-        await db.invites.update_many({"_id": {"$in": [target.get("email"), *target.get("verified", [])]}}, {"$set": {"active": False}})
+    await db.users.update_one({"user_id": user_id}, {"$set": {"access": access, "generation": new_id()}})
     await audit("system", "SYSTEM", admin["email"], "access_changed", {"user": target.get("email"), "from": target.get("access", "active"), "to": access})
     return {"user_id": user_id, "access": access}
 
@@ -148,8 +195,24 @@ async def set_role(user_id: str, body: RoleIn, admin: dict = Depends(require_adm
     target = await db.users.find_one({"user_id": user_id, **IN_ENV}, {"_id": 0})
     if target is None:
         raise HTTPException(404, "Not found")
-    if effective_role(target.get("role")) == "admin" and body.role != "admin" and await db.users.count_documents({"role": "admin", "access": {"$nin": ["waiting", "removed"]}, **IN_ENV}) <= 1:
-        raise HTTPException(409, "Keep at least one admin")
+    if user_id == admin["user_id"] and body.role != "admin":
+        raise HTTPException(409, "You cannot demote your own account")
     await db.users.update_one({"user_id": user_id}, {"$set": {"role": body.role}})
     await audit("system", "SYSTEM", admin["email"], "role_changed", {"user": target.get("email"), "from": target.get("role"), "to": body.role})
     return {"user_id": user_id, "role": body.role}
+
+
+if __name__ == "__main__":
+    import sys
+    from getpass import getpass
+
+    if not sys.stdin.isatty():
+        sys.exit("Interactive terminal required")
+    email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    if not email or "@" not in email or "," in email:
+        sys.exit("Configure one ADMIN_EMAIL")
+    password = getpass("Administrator password (14-256 characters): ")
+    if not 14 <= len(password) <= 256 or password != getpass("Confirm: "):
+        sys.exit("Length or confirmation failed")
+    asyncio.get_event_loop().run_until_complete(bootstrap(email, SecretStr(password)))
+    print("Administrator created")

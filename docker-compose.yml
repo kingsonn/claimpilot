@@ -1,29 +1,52 @@
 # On-prem install: copy deploy/env.example to .env, fill it in, then run: docker compose up -d --build
 x-backend: &backend
   build: { context: ., dockerfile: Dockerfile.backend, args: { BUILD_COMMIT: "${BUILD_COMMIT:-}" } }
-  env_file: .env
   environment: &env
+    DB_NAME: "${DB_NAME:-}"
+    CORS_ORIGINS: "${CORS_ORIGINS:-}"
+    AZURE_OPENAI_ENDPOINT: "${AZURE_OPENAI_ENDPOINT:-}"
+    AZURE_API_KEY: "${AZURE_API_KEY:-}"
+    AZURE_VISION_DEPLOYMENT: "${AZURE_VISION_DEPLOYMENT:-}"
+    AZURE_REASONING_DEPLOYMENT: "${AZURE_REASONING_DEPLOYMENT:-}"
+    CORE_SOAP_URL: "${CORE_SOAP_URL:-}"
+    CORE_SOAP_USERNAME: "${CORE_SOAP_USERNAME:-}"
+    CORE_SOAP_PASSWORD: "${CORE_SOAP_PASSWORD:-}"
+    ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+    EVAL_HOOK_ENABLED: "${EVAL_HOOK_ENABLED:-}"
+    WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-}"
+    OCR_WORKERS: "${OCR_WORKERS:-}"
+    COOKIE_SECURE: "${COOKIE_SECURE:-true}"
+    PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-}"
     MONGO_URL: mongodb://mongo:27017
   depends_on:
     mongo: { condition: service_healthy }
   restart: unless-stopped
+  logging: &logs
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
 
 services:
   mongo:
     image: mongo:7
+    logging: *logs
     volumes: [claims-data:/data/db]
     healthcheck: { test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"], interval: 10s, retries: 10 }
     restart: unless-stopped
   api:
     <<: *backend
     environment: { <<: *env, RUN_WORKERS: "false" }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/api/health/ready?require_workers=true', timeout=5)"]
+      interval: 30s
+      retries: 4
   worker:
     <<: *backend
     command: python -m copilot.worker
     deploy: { replicas: 2 }
   web:
+    logging: *logs
     build: { context: ., dockerfile: Dockerfile.frontend }
-    ports: ["8080:80"]
+    ports: ["127.0.0.1:8080:80"]
     depends_on: [api]
     restart: unless-stopped
 

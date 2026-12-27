@@ -1,6 +1,7 @@
 """Handwriting check: an officer uploads a real handwritten paper with what it truly says, and the same reader used on claims is scored against it."""
 import asyncio
 import logging
+import unicodedata
 import re
 from datetime import timedelta
 
@@ -21,21 +22,23 @@ LIST = {"_id": 1, "name": 1, "note": 1, "by": 1, "at": 1, "status": 1, "error": 
 
 
 def _plain(s) -> str:
-    return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(s or ""))).strip().casefold()
 
 
-def _name(s) -> str:
-    return re.sub(r"\b(mr|mrs|ms|miss|smt|shri|sri|master|baby|dr)\b\.?", "", re.sub(r"[^a-z\s]", " ", _plain(s))).split()
+def _name(s) -> list[str]:
+    letters = "".join(c if unicodedata.category(c)[0] in "LM" else " " for c in _plain(s))
+    return re.sub(r"\b(mr|mrs|ms|miss|smt|shri|sri|master|baby|dr)\b\.?", "", letters).split()
 
 
 def _same(key: str, truth: str, read) -> bool:
     if key in ("admission_date", "discharge_date"):
-        return rules.iso_date(truth, stay=True) == rules.iso_date(read, stay=True)
+        want = rules.iso_date(truth, stay=True)
+        return bool(want) and want == rules.iso_date(read, stay=True)
     if key == "printed_total":
         want, got = pages.read_number(truth.replace(" ", "")), pages.read_number(str(read).replace(" ", ""))
         return want is not None and got is not None and abs(got - want) < 0.01
     if key == "patient_name":
-        return _name(truth) == _name(read)
+        return bool(_name(truth)) and _name(truth) == _name(read)
     return fuzz.ratio(_plain(truth), _plain(read)) >= 90
 
 

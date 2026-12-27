@@ -69,19 +69,21 @@ async def fixture(name: str, claim: str, file: str):
 async def timing(run_id: str):
     """Stage times for the evaluator's latency report. Separate from the fixed status contract; only while the hook is on."""
     _enabled()
-    c = await db.claims.find_one({"_id": run_id, "source": "hook"}, {"received_at": 1, "ready_at": 1, "timing": 1, "status": 1, "progress": 1, "usage": 1})
+    c = await db.claims.find_one({"_id": run_id, "source": "hook"}, {"received_at": 1, "started_at": 1, "ready_at": 1, "timing": 1, "status": 1, "progress": 1, "usage": 1})
     if not c:
         raise HTTPException(404, "Not found")
     total = (c["ready_at"] - c["received_at"]).total_seconds() if c.get("ready_at") else None
-    work = (c.get("timing") or {}).get("total")
+    # Use the persisted lease time. Subtracting a sum of stage durations can
+    # produce negative waits when stages overlap or the host clock adjusts.
+    wait = (c["started_at"] - c["received_at"]).total_seconds() if c.get("started_at") else None
     return {"status": c["status"], "pages": (c.get("progress") or {}).get("total"), "stage_ms": c.get("timing"), "estimated_cost_inr": (c.get("usage") or {}).get("cost_inr"),
-            "received_to_ready_s": total, "queue_wait_s": round(total - work / 1000, 2) if total is not None and work is not None else None}
+            "received_to_ready_s": total, "queue_wait_s": round(wait, 2) if wait is not None and wait >= 0 else None}
 
 
 @router.get("/claims/{run_id}")
 async def status(run_id: str):
     _enabled()
-    claim = await db.claims.find_one({"_id": run_id})
+    claim = await db.claims.find_one({"_id": run_id, "source": "hook"})
     if not claim:
         raise HTTPException(404, "Not found")
     if claim["status"] != "ready":
