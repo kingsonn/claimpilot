@@ -1,0 +1,6 @@
+gold   before  payable exact 100%  mean error ₹0  decision 100%  claim type 100%  fraud P/R 1.0/1.0
+gold   after   payable exact 100%  mean error ₹0  decision 100%  claim type 100%  fraud P/R 1.0/1.0
+change before  payable exact 38%  mean error ₹3,548.31  decision 75%  claim type 44%  fraud P/R 1.0/1.0
+change after   payable exact 100%  mean error ₹0  decision 100%  claim type 100%  fraud P/R 1.0/1.0
+field F1 1.0 1.0 | clauses 1.0 | cost ₹ 1.62 {'azure_reading': {'p50': 4.03, 'p95': 17.39}}
+pack claims with an identical result before and after: 60 of 60

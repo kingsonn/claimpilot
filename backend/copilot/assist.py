@@ -35,6 +35,10 @@ async def ask(claim: dict, pages: list[dict], question: str, history: list[dict]
     r = claim["result"]
     engine = {k: r[k] for k in ("decision", "payable_amount", "billed_from_lines", "claim_type", "rules_version", "reasons", "queries", "steps", "notes", "age_at_admission")}
     engine["total_deducted"] = round(r["billed_from_lines"] - r["payable_amount"], 2)
+    engine |= {"copay": r.get("copay"), "clauses": r.get("clauses"), "approve_when_share_at_least_pct": r.get("approve_share_pct")}
+    by_page = {p["_id"]: p["index"] + 1 for p in pages}
+    engine["field_sources"] = {k: {"value": f.get("value"), "printed": f.get("printed"), "inferred": f.get("inferred"), "page": by_page.get(f.get("page_id")),
+                                   "documents_agreeing": f"{f.get('agree')} of {f.get('of')}"} for k, f in ((claim.get("record") or {}).get("fields") or {}).items()}
     engine["lines"] = [{k: x[k] for k in ("description", "billed", "payable", "deduction", "reason", "clause")} for x in r["lines"]]
     engine["fraud_signals"] = [{"title": s["title"], "detail": s["detail"]} for s in claim["signals"] if s["flag"] != "computer_text"]
     page_text = {str(p["index"] + 1): guard.neutralise(f"[{p['data']['doc_type']}] {p['data']['full_text']}\n{p['data']['english_translation'] or ''}")[:6000] for p in pages}

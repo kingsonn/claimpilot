@@ -4,7 +4,7 @@ import re
 from rapidfuzz import fuzz
 
 from . import guard
-from .assemble import total_is_off
+from .assemble import duplicate_evidence, same_bill, total_is_off
 from .rules import age_on, inr, parse_date
 
 LABELS = {"duplicate_bill": "Bill already used in another claim", "impossible_dates": "Dates that cannot be true",
@@ -30,7 +30,7 @@ def _signal(flag, detail, pages=(), **extra):
 def detect(record: dict, pages: list[dict], policy: dict | None, matches: list[dict]) -> tuple[list[dict], list[dict]]:
     """matches: earlier bills from other claims with the same number or same fingerprint. Returns (blocking, advisory)."""
     return ([*_computer_text(pages), *_dates(pages, record), *_totals(record), *_identity(pages, policy, record), *_duplicates(record, matches)],
-            _advice(record, pages, policy))
+            _advice(record, pages, policy, matches))
 
 
 def _computer_text(pages):
@@ -89,16 +89,32 @@ def _identity(pages, policy, record):
     return [_signal("name_age_mismatch", "; ".join(dict.fromkeys(t for t, _ in problems)), [i for _, i in problems])]
 
 
+def duplicate_split(record, matches) -> tuple[list[dict], list[dict]]:
+    """(confirmed, look-alike) earlier bills. Look-alikes share a number or package but not the patient or hospital."""
+    strong, weak = [], []
+    for m in matches:
+        for b in record["bills"]:
+            if not same_bill(m, b):
+                continue
+            ok, why = duplicate_evidence(b, m)
+            (strong if ok else weak).append({**m, "page_id": b["page_id"], "matched_on": why})
+            break
+    return strong, weak
+
+
 def _duplicates(record, matches):
-    if not matches:
+    strong, _ = duplicate_split(record, matches)
+    if not strong:
         return []
-    claims = sorted({m["claim_id"] for m in matches})
-    pages = [b["page_id"] for b in record["bills"]]
-    return [_signal("duplicate_bill", f"Bill {matches[0]['bill_number'] or ''} was already submitted with {', '.join(claims)}", pages, other_claims=claims)]
+    claims = sorted({m["claim_id"] for m in strong})
+    detail = f"Bill {strong[0]['bill_number'] or ''} was already submitted with {', '.join(claims)}. Matches on: {', '.join(strong[0]['matched_on'])}"
+    return [_signal("duplicate_bill", detail, [m["page_id"] for m in strong], other_claims=claims, evidence=[{"claim_id": m["claim_id"], "bill_number": m["bill_number"], "matched_on": m["matched_on"]} for m in strong])]
 
 
-def _advice(record, pages, policy):
+def _advice(record, pages, policy, matches=()):
     out = []
+    for m in duplicate_split(record, matches)[1]:
+        out.append(f"Bill {m['bill_number'] or ''} looks like one in {m['claim_id']} ({', '.join(m['matched_on']) or 'number'}), but the patient or hospital differs, so it was not flagged as a duplicate.")
     if record["repeated_pages"]:
         out.append(f"A bill page is repeated in this claim (page {', '.join(str(i + 1) for i in record['repeated_pages'])}). It was counted once.")
     unread = [x["description"] for x in record["lines"] if not x["verified"] and x["second_reading"] is None]

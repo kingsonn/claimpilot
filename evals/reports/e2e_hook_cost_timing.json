@@ -1,0 +1,16 @@
+{
+ "claims": 36,
+ "estimated_cost_inr_mean": 1.46,
+ "estimated_cost_inr_max": 3.16,
+ "pages_mean": 3.888888888888889,
+ "retries": 0,
+ "stage_ms_median": {
+  "open_files": 363.0,
+  "read_pages": 17133.5,
+  "core_policy": 0.0,
+  "second_look": 2.0,
+  "clause_reading": 994.0,
+  "rules_and_fraud": 9.0,
+  "total": 18576.5
+ }
+}

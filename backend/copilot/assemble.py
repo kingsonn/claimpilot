@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import timedelta
 from itertools import combinations
 
+from rapidfuzz import fuzz
 from rapidfuzz.distance import Levenshtein
 
 from . import guard
@@ -49,7 +50,43 @@ def fingerprint(bill: dict) -> str | None:
 
 
 def same_bill(a: dict, b: dict) -> bool:
+    """A candidate only: same number or same fingerprint. duplicate_evidence decides whether it is really the same bill."""
     return bool((a["bill_key"] and a["bill_key"] == b["bill_key"]) or (a["fingerprint"] and a["fingerprint"] == b["fingerprint"]))
+
+
+def _letters(s) -> str:
+    return re.sub(r"[^a-z]", "", str(s or "").lower())
+
+
+def index_row(bill: dict) -> dict:
+    """What is kept about each bill so a later claim can be compared with it."""
+    total = bill["printed_total"] if bill["printed_total"] is not None else bill["line_sum"]
+    return {k: bill[k] for k in ("bill_number", "bill_key", "fingerprint", "hospital")} | {"patient": bill.get("patient_name"), "admission_date": bill.get("admission_date"), "total": total}
+
+
+def duplicate_evidence(bill: dict, row: dict) -> tuple[bool, list[str]]:
+    """Same number alone is not enough: hospitals reuse numbering like INV-001, and package bills repeat between patients.
+    A value missing on either side (older records, unread fields) is not counted against the match."""
+    from .fraud import same_name
+    def same(a, b, test):
+        return None if a in (None, "") or b in (None, "") else test(a, b)
+    hospital = same(bill.get("hospital"), row.get("hospital"), lambda a, b: fuzz.token_set_ratio(_letters(a), _letters(b)) >= 90 or _letters(a) == _letters(b))
+    patient = same(bill.get("patient_name"), row.get("patient"), same_name)
+    admitted = same(bill.get("admission_date"), row.get("admission_date"), lambda a, b: a == b)
+    mine = bill["printed_total"] if bill["printed_total"] is not None else bill["line_sum"]
+    total = same(mine, row.get("total"), lambda a, b: abs(float(a) - float(b)) <= 1)
+    number = bool(bill["bill_key"]) and bill["bill_key"] == row.get("bill_key")
+    printed = bool(bill["fingerprint"]) and bill["fingerprint"] == row.get("fingerprint")
+    seen = {"bill number": number, "same lines and amounts": printed, "hospital": hospital, "patient": patient, "admission date": admitted, "total": total}
+    why = [k for k, v in seen.items() if v]
+    if patient is False or (hospital is False and not printed):
+        return False, why
+    if printed:
+        return True, why
+    backing = (patient, admitted, total)
+    if not number or (admitted is False and total is False):
+        return False, why
+    return any(v is True for v in backing) or all(v is None for v in backing), why
 
 
 def _line_sig(d: dict) -> tuple:

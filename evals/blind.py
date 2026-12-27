@@ -217,7 +217,7 @@ def report(index, reads, policies, truth, got, seen):
         result = rules.adjudicate(assemble.facts(record, c["network"]), policy)
         _ask_officer(result, record, rows, {})
         result["decision"] = "query" if flags else result["decision"]
-        seen += [{"claim_id": cid, **{k: b[k] for k in ("bill_number", "bill_key", "fingerprint")}} for b in record["bills"]]
+        seen += [{"claim_id": cid, **assemble.index_row(b)} for b in record["bills"]]
         got[cid] = {"result": result, "flags": flags, "fields": record["fields"]}
         want = truth[cid]
         if (result["payable_amount"], result["decision"], result["claim_type"], flags) != (want["payable_amount"], want["decision"], want["claim_type"], want["fraud_flags"]):

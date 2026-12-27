@@ -13,7 +13,7 @@ def load_pages(cache: Path, claim_id: str) -> list[dict]:
     return [{**p, "id": f"{claim_id}-p{i}", "index": i} for i, p in enumerate(pages)]
 
 
-def run(index: list[dict], cache: Path, policies: dict, network: dict | None = None, ruleset=None, seen: list | None = None) -> dict:
+def run(index: list[dict], cache: Path, policies: dict, network: dict | None = None, ruleset=None, seen: list | None = None, approve_ratio=rules.APPROVE_RATIO) -> dict:
     """Processes claims in arrival order, like the live queue does."""
     out, seen = {}, seen if seen is not None else []
     for c in index:
@@ -22,9 +22,9 @@ def run(index: list[dict], cache: Path, policies: dict, network: dict | None = N
         matches = [m for m in seen if m["claim_id"] != cid and any(assemble.same_bill(m, b) for b in record["bills"])]
         blocking, advice = fraud.detect(record, pages, policy, matches)
         facts = assemble.facts(record, (network or {}).get(cid))
-        res = rules.adjudicate(facts, policy, ruleset)
+        res = rules.adjudicate(facts, policy, ruleset, approve_ratio)
         if blocking:
             res["decision"] = "query"
-        seen += [{"claim_id": cid, **{k: b[k] for k in ("bill_number", "bill_key", "fingerprint")}} for b in record["bills"]]
+        seen += [{"claim_id": cid, **assemble.index_row(b)} for b in record["bills"]]
         out[cid] = {"result": res, "flags": [b["flag"] for b in blocking], "signals": blocking, "advice": advice, "fields": record["fields"], "pages": pages}
     return out

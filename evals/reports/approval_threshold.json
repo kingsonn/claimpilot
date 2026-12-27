@@ -1,0 +1,247 @@
+{
+ "gold_rows": [
+  {
+   "claim_id": "CLM001",
+   "label": "approve",
+   "billed": 51950,
+   "payable": 51300,
+   "share": 0.9875,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM002",
+   "label": "partial",
+   "billed": 32900,
+   "payable": 29900,
+   "share": 0.9088,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM003",
+   "label": "partial",
+   "billed": 139300,
+   "payable": 83767,
+   "share": 0.6013,
+   "clauses": [
+    "4.1",
+    "4.2",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM004",
+   "label": "approve",
+   "billed": 35950,
+   "payable": 35700,
+   "share": 0.993,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM005",
+   "label": "partial",
+   "billed": 53200,
+   "payable": 33733,
+   "share": 0.6341,
+   "clauses": [
+    "4.1",
+    "4.2",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM006",
+   "label": "approve",
+   "billed": 85600,
+   "payable": 84400,
+   "share": 0.986,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM007",
+   "label": "approve",
+   "billed": 84900,
+   "payable": 83900,
+   "share": 0.9882,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM009",
+   "label": "partial",
+   "billed": 125700,
+   "payable": 100080,
+   "share": 0.7962,
+   "clauses": [
+    "5.1",
+    "6.1"
+   ]
+  },
+  {
+   "claim_id": "CLM010",
+   "label": "partial",
+   "billed": 68100,
+   "payable": 44145,
+   "share": 0.6482,
+   "clauses": [
+    "4.1",
+    "4.2",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM011",
+   "label": "approve",
+   "billed": 114750,
+   "payable": 114500,
+   "share": 0.9978,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM012",
+   "label": "partial",
+   "billed": 107800,
+   "payable": 40000,
+   "share": 0.3711,
+   "clauses": [
+    "4.3",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM013",
+   "label": "partial",
+   "billed": 84500,
+   "payable": 24000,
+   "share": 0.284,
+   "clauses": [
+    "4.3",
+    "5.1",
+    "6.1"
+   ]
+  },
+  {
+   "claim_id": "CLM014",
+   "label": "partial",
+   "billed": 70500,
+   "payable": 56080,
+   "share": 0.7955,
+   "clauses": [
+    "5.1",
+    "6.1"
+   ]
+  },
+  {
+   "claim_id": "CLM015",
+   "label": "partial",
+   "billed": 97000,
+   "payable": 59845,
+   "share": 0.617,
+   "clauses": [
+    "4.1",
+    "4.2",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM017",
+   "label": "approve",
+   "billed": 133450,
+   "payable": 131400,
+   "share": 0.9846,
+   "clauses": [
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM018",
+   "label": "partial",
+   "billed": 110300,
+   "payable": 24000,
+   "share": 0.2176,
+   "clauses": [
+    "4.3",
+    "5.1",
+    "6.1"
+   ]
+  },
+  {
+   "claim_id": "CLM019",
+   "label": "partial",
+   "billed": 45150,
+   "payable": 33522,
+   "share": 0.7425,
+   "clauses": [
+    "4.1",
+    "4.2",
+    "5.1"
+   ]
+  },
+  {
+   "claim_id": "CLM020",
+   "label": "partial",
+   "billed": 97000,
+   "payable": 35000,
+   "share": 0.3608,
+   "clauses": [
+    "4.3",
+    "5.1"
+   ]
+  }
+ ],
+ "lowest_approve_share": 0.9846,
+ "highest_partial_share": 0.9088,
+ "threshold_range_consistent_with_gold": [
+  0.9088,
+  0.9846
+ ],
+ "label_rules": {
+  "share >= 95% (current default)": {
+   "correct": 18,
+   "of": 18,
+   "wrong": []
+  },
+  "pay in full only (brief wording)": {
+   "correct": 12,
+   "of": 18,
+   "wrong": [
+    "CLM001",
+    "CLM004",
+    "CLM006",
+    "CLM007",
+    "CLM011",
+    "CLM017"
+   ]
+  },
+  "only non-payable items deducted (clause 5.1 alone)": {
+   "correct": 17,
+   "of": 18,
+   "wrong": [
+    "CLM002"
+   ]
+  }
+ },
+ "engine": {
+  "engine with share 0.95": {
+   "decision_correct": 20,
+   "of": 20,
+   "payable_changed": false
+  },
+  "engine with share 1": {
+   "decision_correct": 14,
+   "of": 20,
+   "payable_changed": false
+  }
+ },
+ "finding": "Gold approves run from 98.46% to 99.78% of the bill and partials top out at 90.88%. Any share in that gap explains every label; pay-in-full misses 6 gold approvals; non-payable-only misses 1."
+}

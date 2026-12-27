@@ -1,0 +1,62 @@
+{
+ "blind_cases": {
+  "claims": 12,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "claim_type_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "field_f1": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "misses": []
+ },
+ "blind_cases_2": {
+  "claims": 8,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "claim_type_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "field_f1": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "misses": []
+ },
+ "blind_cases_3": {
+  "claims": 8,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "claim_type_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "field_f1": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "misses": []
+ },
+ "blind_cases_4": {
+  "claims": 8,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "claim_type_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "field_f1": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "misses": []
+ },
+ "blind_cases_5": {
+  "claims": 8,
+  "payable_exact": 1.0,
+  "payable_mean_error_inr": 0,
+  "decision_accuracy": 1.0,
+  "claim_type_accuracy": 1.0,
+  "fraud_precision": 1.0,
+  "fraud_recall": 1.0,
+  "field_f1": 1.0,
+  "wrong_amount_not_sent_to_officer": 0,
+  "misses": []
+ }
+}

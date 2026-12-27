@@ -1,0 +1,1574 @@
+{
+ "made": "2026-12-27",
+ "how": "Expected rupees worked out by hand from the policy wording and the change request before the engine was run on these cases. Not produced by the engine.",
+ "cases": [
+  {
+   "id": "H01",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-02",
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 20000,
+      "category": "other"
+     },
+     {
+      "description": "Diagnostics",
+      "amount": 10000,
+      "category": "other"
+     },
+     {
+      "description": "General ward @ Rs 3000 x 3",
+      "amount": 9000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 39000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H02",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-02",
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 20000,
+      "category": "other"
+     },
+     {
+      "description": "Diagnostics",
+      "amount": 10000,
+      "category": "other"
+     },
+     {
+      "description": "General ward @ Rs 3000 x 3",
+      "amount": 9000,
+      "category": "other"
+     },
+     {
+      "description": "Gloves",
+      "amount": 500,
+      "category": "other"
+     },
+     {
+      "description": "Admission kit",
+      "amount": 1500,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 39000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H03",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-02",
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Typhoid",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 20000,
+      "category": "other"
+     },
+     {
+      "description": "Diagnostics",
+      "amount": 10000,
+      "category": "other"
+     },
+     {
+      "description": "Gloves",
+      "amount": 3000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 30000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H04",
+   "group": "ordinary",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-10-10",
+    "discharge_date": "2026-10-13",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Deluxe room @ Rs 9000 x 3",
+      "amount": 27000,
+      "category": "other"
+     },
+     {
+      "description": "Nursing charges",
+      "amount": 6000,
+      "category": "other"
+     },
+     {
+      "description": "Doctor visit charges",
+      "amount": 3000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 12000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 36000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H05",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-04",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Private room @ Rs 5000 x 3",
+      "amount": 15000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 25000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 32000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H06",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-03",
+    "diagnosis": "Myocardial infarction",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "ICU @ Rs 12000 x 2",
+      "amount": 24000,
+      "category": "other"
+     },
+     {
+      "description": "Surgeon fees",
+      "amount": 6000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 10000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H07",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-09-01",
+    "discharge_date": "2026-09-04",
+    "diagnosis": "Gastroenteritis",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 50000,
+      "category": "other"
+     },
+     {
+      "description": "Toiletries",
+      "amount": 1000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 50000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H08",
+   "group": "ordinary",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2026-10-01"
+   },
+   "facts": {
+    "admission_date": "2026-10-10",
+    "discharge_date": "2026-10-12",
+    "diagnosis": "Fracture of radius after a fall",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 30000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 30000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H09",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-12-31",
+    "discharge_date": "2027-01-02",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 50000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H10",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-01-01",
+    "discharge_date": "2027-01-03",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 50000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H11",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1966-01-10",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-01-10",
+    "discharge_date": "2027-01-12",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 75000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H12",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1966-01-10",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-01-09",
+    "discharge_date": "2027-01-11",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 85000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H13",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-01",
+    "discharge_date": "2027-02-03",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": null,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 100000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H14",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-01",
+    "discharge_date": "2027-03-04",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 40000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 34000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H15",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 50000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-01",
+    "discharge_date": "2027-03-04",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 50000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H16",
+   "group": "m7_copay",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-01",
+    "discharge_date": "2027-03-03",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 60000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 48000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H17",
+   "group": "daycare",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-10",
+    "discharge_date": "2027-02-10",
+    "diagnosis": "Cataract",
+    "procedure": "Phacoemulsification with IOL",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 40000,
+      "category": "other"
+     },
+     {
+      "description": "Implants",
+      "amount": 15000,
+      "category": "other"
+     },
+     {
+      "description": "Gloves",
+      "amount": 500,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 21000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H18",
+   "group": "daycare",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-11",
+    "discharge_date": "2027-02-11",
+    "diagnosis": "Chronic kidney disease",
+    "procedure": "Haemodialysis",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 8000,
+      "category": "other"
+     },
+     {
+      "description": "Consumables",
+      "amount": 2000,
+      "category": "other"
+     },
+     {
+      "description": "Documentation charges",
+      "amount": 300,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 10000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H19",
+   "group": "daycare",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2026-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-12",
+    "discharge_date": "2027-02-12",
+    "diagnosis": "Kidney stones",
+    "procedure": "ESWL lithotripsy",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 30000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H20",
+   "group": "daycare",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-13",
+    "discharge_date": "2027-02-13",
+    "diagnosis": "Viral fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 3000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 3000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H21",
+   "group": "daycare",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-14",
+    "discharge_date": "2027-02-15",
+    "diagnosis": "Carcinoma colon",
+    "procedure": "Chemotherapy cycle 2",
+    "is_accident": false,
+    "discharge_text": "Day care procedure",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 45000,
+      "category": "other"
+     },
+     {
+      "description": "Day care bed @ Rs 9000 x 1",
+      "amount": 9000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 54000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H22",
+   "group": "daycare",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-02-16",
+    "discharge_date": "2027-02-16",
+    "diagnosis": "Chronic tonsillitis",
+    "procedure": "Tonsillectomy",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 25000,
+      "category": "other"
+     },
+     {
+      "description": "OT charges",
+      "amount": 10000,
+      "category": "other"
+     },
+     {
+      "description": "Single room @ Rs 9000 x 1",
+      "amount": 9000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 44000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H23",
+   "group": "ambiguous",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": null,
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 10000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 10000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H24",
+   "group": "ambiguous",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-04",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": []
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 0,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H25",
+   "group": "ambiguous",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2026-12-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-20",
+    "discharge_date": "2026-11-23",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 10000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H26",
+   "group": "ambiguous",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2026-11-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-15",
+    "discharge_date": "2026-11-18",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 10000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H27",
+   "group": "interaction",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-01-05",
+    "discharge_date": "2027-01-08",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Private room @ Rs 10000 x 3",
+      "amount": 30000,
+      "category": "other"
+     },
+     {
+      "description": "Nursing charges",
+      "amount": 6000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 20000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 26600,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H28",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1966-01-10",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-01-10",
+    "discharge_date": "2027-01-12",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 90000,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H29",
+   "group": "interaction",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-04-01",
+    "discharge_date": "2027-04-01",
+    "diagnosis": "Chronic kidney disease",
+    "procedure": "Haemodialysis",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 6000,
+      "category": "other"
+     },
+     {
+      "description": "Consumables",
+      "amount": 4000,
+      "category": "other"
+     },
+     {
+      "description": "Admission kit",
+      "amount": 1000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 8000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H30",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2027-01-20"
+   },
+   "facts": {
+    "admission_date": "2027-02-05",
+    "discharge_date": "2027-02-05",
+    "diagnosis": "Carcinoma colon",
+    "procedure": "Chemotherapy cycle 1",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 40000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H31",
+   "group": "interaction",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-10-01",
+    "discharge_date": "2026-10-02",
+    "diagnosis": "Cataract",
+    "procedure": "Phacoemulsification",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 50000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H32",
+   "group": "interaction",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-10-05",
+    "discharge_date": "2026-10-06",
+    "diagnosis": "Bilateral cataract",
+    "procedure": "Phacoemulsification both eyes",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 90000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 70000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H33",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-03",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 50000,
+      "category": "other"
+     }
+    ],
+    "discount": 5000
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 45000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H34",
+   "group": "interaction",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-12-31",
+    "discharge_date": "2027-01-01",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 50000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H35",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-12-20",
+    "discharge_date": "2026-12-20",
+    "diagnosis": "Dengue fever",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 20000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 20000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H36",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-02",
+    "diagnosis": "Cosmetic surgery of nose",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 40000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H37",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2025-06-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Osteoarthritis knee",
+    "procedure": "Total knee replacement",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 150000,
+      "category": "other"
+     },
+     {
+      "description": "Implants",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H38",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2024-06-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-05",
+    "diagnosis": "Osteoarthritis knee",
+    "procedure": "Total knee replacement",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Surgeon fees",
+      "amount": 150000,
+      "category": "other"
+     },
+     {
+      "description": "Implants",
+      "amount": 100000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 250000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H39",
+   "group": "interaction",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 100000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2026-11-01",
+    "discharge_date": "2026-11-06",
+    "diagnosis": "Pneumonia",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 150000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 100000,
+    "claim_type": "inpatient",
+    "rules_version": "2026.1"
+   }
+  },
+  {
+   "id": "H40",
+   "group": "interaction",
+   "policy": {
+    "plan": "SENIOR",
+    "sum_insured": 300000,
+    "dob": "1955-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-10",
+    "discharge_date": "2027-03-12",
+    "diagnosis": "Myocardial infarction",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "ICU @ Rs 15000 x 2",
+      "amount": 30000,
+      "category": "other"
+     },
+     {
+      "description": "Doctor visit charges",
+      "amount": 6000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 10000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 23800,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H41",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-10",
+    "discharge_date": "2027-03-12",
+    "diagnosis": "Appendicitis",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "",
+    "network": false,
+    "lines": [
+     {
+      "description": "Single room @ Rs 8000 x 2",
+      "amount": 16000,
+      "category": "other"
+     },
+     {
+      "description": "Surgeon fees",
+      "amount": 16000,
+      "category": "other"
+     },
+     {
+      "description": "Pharmacy",
+      "amount": 4000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "partial",
+    "payable_amount": 20400,
+    "claim_type": "inpatient",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H42",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-15",
+    "discharge_date": "2027-03-15",
+    "diagnosis": "Abdominal pain",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "Day care admission for observation",
+    "network": true,
+    "lines": [
+     {
+      "description": "Diagnostics",
+      "amount": 5000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 5000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H43",
+   "group": "interaction",
+   "policy": {
+    "plan": "SMART",
+    "sum_insured": 500000,
+    "dob": "1980-01-01",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-16",
+    "discharge_date": "2027-03-16",
+    "diagnosis": "Carcinoma breast",
+    "procedure": null,
+    "is_accident": false,
+    "discharge_text": "Chemotherapy advised",
+    "network": true,
+    "lines": [
+     {
+      "description": "Pharmacy",
+      "amount": 2000,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "query",
+    "payable_amount": 2000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  },
+  {
+   "id": "H44",
+   "group": "interaction",
+   "policy": {
+    "plan": "FAMILY",
+    "sum_insured": 500000,
+    "dob": "1985-05-05",
+    "start_date": "2022-01-01"
+   },
+   "facts": {
+    "admission_date": "2027-03-17",
+    "discharge_date": "2027-03-17",
+    "diagnosis": "Dyspepsia",
+    "procedure": "Upper GI endoscopy",
+    "is_accident": false,
+    "discharge_text": "",
+    "network": true,
+    "lines": [
+     {
+      "description": "Diagnostics",
+      "amount": 8000,
+      "category": "other"
+     },
+     {
+      "description": "Gloves",
+      "amount": 200,
+      "category": "other"
+     }
+    ]
+   },
+   "expected": {
+    "decision": "approve",
+    "payable_amount": 8000,
+    "claim_type": "daycare",
+    "rules_version": "2027.1"
+   }
+  }
+ ]
+}

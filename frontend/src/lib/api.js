@@ -21,5 +21,5 @@ export const inr = (n) => (n === null || n === undefined ? "–" : `₹${Number(
 export const when = (d) => (d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "–");
 export const DECISION = { approve: "Approve", partial: "Pay part", reject: "Reject", query: "Needs a check" };
 export const TYPE = { inpatient: "In-patient", daycare: "Day-care" };
-export const SYNC = { pending: "Sending to core", sent: "Sent, checking", reconciled: "Confirmed by core", mismatch: "Core shows a different result", retrying: "Core busy, trying again", failed: "Core did not accept" };
+export const SYNC = { pending: "Sending to core", sent: "Sent, checking", reconciled: "Confirmed by core", mismatch: "Core shows a different result", retrying: "Core busy, trying again", failed: "Core did not accept", processing: "Core is still processing", needs_check: "Core answer needs a check by hand" };
 export const words = (s) => (s || "").replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());

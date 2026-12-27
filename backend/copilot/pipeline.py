@@ -268,7 +268,7 @@ async def process(claim: dict):
                   "tokens_in": sum(u["tokens_in"] for u in usages), "tokens_out": sum(u["tokens_out"] for u in usages)}}})
     await db.bill_index.update_many({"claim": cid}, {"$set": {"active": False}})
     index = [{"_id": f"{cid}-{i}", "active": True, "claim": cid, "claim_id": claim["claim_id"], "received_at": first_seen(claim), "hospital": b["hospital"],
-              **{k: b[k] for k in ("bill_number", "bill_key", "fingerprint")}} for i, b in enumerate(record["bills"])]
+              **assemble.index_row(b)} for i, b in enumerate(record["bills"])]
     for row in index:
         await db.bill_index.replace_one({"_id": row["_id"]}, row, upsert=True)
     await db.bill_index.update_many({"claim_id": claim["claim_id"], "claim": {"$ne": cid}}, {"$set": {"active": False}})
@@ -278,7 +278,7 @@ async def process(claim: dict):
     done = await db.claims.update_one({"_id": cid, "status": "processing", "job.worker": WORKER}, {"$set": {"status": "ready", "stage": "Ready", "ready_at": now(), "timing": timing, "error": None}})
     if not done.modified_count:
         return  # another worker took over while this one was stuck, and it reports the result
-    await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"][k] for k in ("decision", "payable_amount", "claim_type", "rules_version", "reasons", "clauses")}
+    await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"].get(k) for k in ("decision", "payable_amount", "claim_type", "rules_version", "approve_share_pct", "reasons", "clauses", "queries")}
                 | {"fraud_flags": [s["flag"] for s in result["signals"]]})
     for later in await _matches(claim, record, later=True):
         if await db.claims.count_documents({"_id": later["claim"], "status": "ready"}):
@@ -438,11 +438,19 @@ async def push_due():
             await audit(item["claim"], item["claim_id"], "system", "core_submitted", {"reference": sent["reference"], "request_id": item["_id"], "status": sent["status"]})
             return True
         live = await core.status(item["claim_id"])
-        same = live["reference"] == item["reference"] and float(live["payable_amount"] or 0) == float(item["amount"])
-        state = "reconciled" if same else "mismatch"
-        await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": state, "core_status": live["status"], "core_reply": live}})
+        state, why = reconcile(item, live)
+        if state == "sent":
+            waits = item.get("status_checks", 0) + 1
+            stuck = waits >= 10
+            await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": "needs_check" if stuck else "sent", "core_status": live["status"], "core_reply": live, "status_checks": waits,
+                                                                      "next_at": now() + timedelta(seconds=min(15 * 2 ** waits, 1800)), "why": why}})
+            await _core_state(item, "needs_check" if stuck else "processing", item["reference"])
+            if stuck:
+                await audit(item["claim"], item["claim_id"], "system", "core_needs_check", {**live, "why": why})
+            return True
+        await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": state, "core_status": live["status"], "core_reply": live, "why": why}})
         await _core_state(item, state, item["reference"])
-        await audit(item["claim"], item["claim_id"], "system", "core_reconciled" if same else "core_mismatch", live)
+        await audit(item["claim"], item["claim_id"], "system", {"reconciled": "core_reconciled", "mismatch": "core_mismatch"}.get(state, "core_needs_check"), {**live, "why": why})
     except CoreFault as fault:
         dead = fault.code == "INVALID_REQUEST" or item["attempts"] >= 12
         await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"last_error": fault.code, "next_at": now() + timedelta(seconds=min(10 * 2 ** item["attempts"], 1800)),
@@ -450,6 +458,24 @@ async def push_due():
         await _core_state(item, "failed" if dead else "retrying", item.get("reference"))
         await audit(item["claim"], item["claim_id"], "system", "core_error", {"code": fault.code, "attempt": item["attempts"]})
     return True
+
+
+CORE_DONE = {"DECIDED", "APPROVED", "PARTIAL", "REJECTED", "SETTLED", "PAID", "CLOSED"}
+CORE_WORKING = {"RECEIVED", "PENDING", "QUEUED", "PROCESSING", "IN_PROGRESS", "SUBMITTED", "ACCEPTED"}
+
+
+def reconcile(item: dict, live: dict) -> tuple[str, str]:
+    """reconciled only when the core has finished and shows our reference and our amount. Anything else is said plainly."""
+    status = (live.get("status") or "").upper()
+    if status in CORE_WORKING:
+        return "sent", f"Core status {status}: still working"
+    if live.get("reference") != item["reference"]:
+        return "mismatch", f"Core shows reference {live.get('reference')}, we sent {item['reference']}"
+    if live.get("payable_amount") is None or abs(float(live["payable_amount"]) - float(item["amount"])) > 0.5:
+        return "mismatch", f"Core shows ₹{live.get('payable_amount')}, we sent ₹{item['amount']}"
+    if status not in CORE_DONE:
+        return "needs_check", f"Core answered an unknown status {status or 'none'}"
+    return "reconciled", f"Core status {status}, reference and amount match"
 
 
 async def _core_state(item: dict, state: str, reference):
@@ -470,5 +496,16 @@ async def outbox_worker():
         await asyncio.sleep(0.2 if busy else 2)
 
 
+async def presence(slots: int):
+    """Lets the health check see which worker processes are alive."""
+    while True:
+        try:
+            await db.workers.update_one({"_id": WORKER}, {"$set": {"at": now(), "slots": slots}}, upsert=True)
+        except Exception:
+            log.exception("presence failed")
+        await asyncio.sleep(15)
+
+
 def start() -> list[asyncio.Task]:
-    return [asyncio.create_task(worker()) for _ in range(int(os.environ["WORKER_CONCURRENCY"]))] + [asyncio.create_task(outbox_worker())]
+    slots = int(os.environ["WORKER_CONCURRENCY"])
+    return [asyncio.create_task(worker()) for _ in range(slots)] + [asyncio.create_task(outbox_worker()), asyncio.create_task(presence(slots))]

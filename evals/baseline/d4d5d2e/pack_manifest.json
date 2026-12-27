@@ -1,0 +1,656 @@
+{
+ "change:CR-01": {
+  "claim_type": "daycare",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1"
+  ],
+  "payable_amount": 37000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-02": {
+  "claim_type": "daycare",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1"
+  ],
+  "payable_amount": 14000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-03": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.2"
+  ],
+  "payable_amount": 27200,
+  "rules_version": "2027.1"
+ },
+ "change:CR-04": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.2"
+  ],
+  "payable_amount": 35000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-05": {
+  "claim_type": "daycare",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1",
+   "CR-2027.2"
+  ],
+  "payable_amount": 32200,
+  "rules_version": "2027.1"
+ },
+ "change:CR-06": {
+  "claim_type": "daycare",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1",
+   "CR-2027.2"
+  ],
+  "payable_amount": 45000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-07": {
+  "claim_type": "daycare",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1",
+   "CR-2027.2"
+  ],
+  "payable_amount": 29750,
+  "rules_version": "2027.1"
+ },
+ "change:CR-08": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ },
+ "change:CR-09": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.2"
+  ],
+  "payable_amount": 21000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-10": {
+  "claim_type": "daycare",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1"
+  ],
+  "payable_amount": 48000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-11": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 22000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-12": {
+  "claim_type": "daycare",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [
+   "CR-2027.1",
+   "CR-2027.2"
+  ],
+  "payable_amount": 17000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-13": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 12400,
+  "rules_version": "2026.1"
+ },
+ "change:CR-14": {
+  "claim_type": "daycare",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2027.1"
+ },
+ "change:CR-15": {
+  "claim_type": "daycare",
+  "decision": "query",
+  "flags": [
+   "duplicate_bill"
+  ],
+  "m7_clauses": [
+   "CR-2027.1"
+  ],
+  "payable_amount": 14000,
+  "rules_version": "2027.1"
+ },
+ "change:CR-16": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "total_mismatch"
+  ],
+  "m7_clauses": [
+   "CR-2027.2"
+  ],
+  "payable_amount": 18900,
+  "rules_version": "2027.1"
+ },
+ "pack:CLM001": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 51300,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM002": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 29900,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM003": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 83767,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM004": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 35700,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM005": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 33733,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM006": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 84400,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM007": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 83900,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM008": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "total_mismatch"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 43743,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM009": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 100080,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM010": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 44145,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM011": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 114500,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM012": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 40000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM013": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM014": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 56080,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM015": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 59845,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM016": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "impossible_dates"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 40000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM017": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 131400,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM018": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM019": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 33522,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM020": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 35000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM021": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 99478,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM022": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 96800,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM023": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "name_age_mismatch"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 36200,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM024": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 109500,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM025": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 43920,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM026": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 97700,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM027": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 40000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM028": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 35000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM029": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM030": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM031": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 85600,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM032": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "duplicate_bill"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 35700,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM033": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 125200,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM034": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 43743,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM035": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 87738,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM036": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 94900,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM037": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM038": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM039": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 123000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM040": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM041": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "total_mismatch"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM042": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 108200,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM043": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM044": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 68115,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM045": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM046": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM047": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 72800,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM048": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 45300,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM049": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "name_age_mismatch"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM050": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 36400,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM051": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM052": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 52843,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM053": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 77940,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM054": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 70100,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM055": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM056": {
+  "claim_type": "inpatient",
+  "decision": "query",
+  "flags": [
+   "duplicate_bill"
+  ],
+  "m7_clauses": [],
+  "payable_amount": 99478,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM057": {
+  "claim_type": "inpatient",
+  "decision": "approve",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 95300,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM058": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 92422,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM059": {
+  "claim_type": "inpatient",
+  "decision": "reject",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 0,
+  "rules_version": "2026.1"
+ },
+ "pack:CLM060": {
+  "claim_type": "inpatient",
+  "decision": "partial",
+  "flags": [],
+  "m7_clauses": [],
+  "payable_amount": 24000,
+  "rules_version": "2026.1"
+ }
+}

@@ -2,9 +2,9 @@
  "claims": 600,
  "ready": 600,
  "right_amount": 600,
- "killed_after": 302,
- "in_progress_at_kill": 5,
+ "killed_after": 301,
+ "in_progress_at_kill": 6,
  "picked_up_again": 3,
  "finished_twice": 0,
- "seconds": 97
+ "seconds": 96
 }

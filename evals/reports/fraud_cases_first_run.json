@@ -1,0 +1,51 @@
+{
+ "cases": 32,
+ "positives": 20,
+ "look_alike_negatives": 12,
+ "per_flag": {
+  "duplicate_bill": {
+   "tn": 27,
+   "tp": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "impossible_dates": {
+   "tn": 27,
+   "tp": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "total_mismatch": {
+   "tp": 5,
+   "tn": 27,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "false_positive_rate": 0.0
+  },
+  "name_age_mismatch": {
+   "tn": 27,
+   "tp": 5,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "false_positive_rate": 0.0
+  }
+ },
+ "overall": {
+  "precision": 1.0,
+  "recall": 1.0
+ },
+ "confusion": {
+  "duplicate_bill -> duplicate_bill": 5,
+  "impossible_dates -> impossible_dates": 5,
+  "name_age_mismatch -> name_age_mismatch": 5,
+  "none -> none": 12,
+  "total_mismatch -> total_mismatch": 5
+ },
+ "misses": []
+}

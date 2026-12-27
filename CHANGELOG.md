@@ -1,5 +1,17 @@
 # Changelog
 
+## Hardening and evidence: 27 December 2026
+Compatibility: no historical result changed. `evals/gates.py` compared the 60 pack claims and 16 change cases with the frozen baseline `d4d5d2e`: 0 changes. The hook schema is unchanged. New database fields are optional.
+- **Day-care eligibility is separate from classification.** M7 classification is unchanged. A day-care or same-day claim must show a listed procedure as *done*: the procedure field, the discharge summary or a bill line. A diagnosis alone, or "advised", "planned" or "not done", does not count. Otherwise the claim goes to `query` and is never rejected. Before, it only added a note and could recommend payment. Same-day stays before 2027 follow clause 1.1 the same way.
+- **Duplicate bills need corroboration.** The same invoice number at another hospital, or an identical package bill for another patient, is now advice, not the `duplicate_bill` flag. Real copies, renumbered copies and older index rows are still caught. The flag shows what matched.
+- **Core reconciliation is stricter.** "Confirmed by core" now needs a finished core status, our reference and our amount. Other states are named: still processing, needs a check by hand (unknown status, or stuck after 10 checks), mismatch with the reason. The RequestId stays the same on every retry.
+- **Approval share recorded.** Each result and decision audit stores the share in force. Gold-label analysis: `evals/approval_threshold.py`, [RULE_ASSUMPTIONS.md](docs/RULE_ASSUMPTIONS.md). The default stays 95%.
+- **Officer fixes to diagnosis or procedure** read the policy clauses again instead of reusing the old reading. The audit stores the decision and claim type before and after.
+- **Hook:** `PUBLIC_BASE_URL` override for the status URL, and a synthetic fixture route while the hook is on, so `evals/e2e_hook.py` can test end to end.
+- **Health:** `/api/health/ready` shows the queue, workers alive, the outbox, the AI breaker and core retries. It returns 503 when claims are waiting with no worker.
+- **Chat** also sees the co-pay, the clauses, the approval share and where each field came from (printed or inferred, page, documents agreeing).
+- **Engineering:** CI workflow, Makefile, frontend lockfile copy for Docker, baseline manifest, 156 new tests, holdout of 44 hand-worked claims, 32 fraud cases, a public-hook evaluator, a blind replay, and new docs (EVALUATION, RULE_ASSUMPTIONS, SECURITY, RUNBOOK, ROLLOUT, TEST_MATRIX, WALKTHROUGH).
+
 ## Hardening before the pilot: 26 December 2026
 - **Invitation only.** A new account sees nothing until an admin allows its email. Closing access works on the next click. Existing accounts are unchanged.
 - **Fast lane.** Claims with nothing unclear are listed together for sign-off, up to 20 at a time. A person still signs each one, and 1 clean claim in 20 is held back for a full check.

@@ -4,6 +4,35 @@ Reads a health insurance claim file, works out what the policy pays, points out 
 
 **Start with [docs/REPORT.md](docs/REPORT.md)**: the whole project in simple words, with every question we expect to be asked.
 
+```
+ files (upload, batch folder, hook links)
+        │
+  FastAPI ──► MongoDB queue (lease, retries, page checkpoints) ──► workers
+        │                                                         │  straighten page, local OCR positions
+        │                                                         │  Azure OpenAI (South India) fills a fixed form per page
+        │                                                         ▼
+        │                       merge pages ─► second reading check ─► rules.py (dated, deterministic, Decimal)
+        │                                                         ├─► fraud.py (4 client flags + advice)
+        ▼                                                         ▼
+  React workbench: source highlight, breakdown, chat, fast lane, override ─► outbox ─► SOAP core (session, RequestId, reconcile)
+```
+
+**Latest evidence (27 Dec 2026, [docs/EVALUATION.md](docs/EVALUATION.md)):** through the public test hook with every page read again by Azure, **36 of 36** claims fully right (gold 20 and change requests 16): payable, decision, claim type and fraud flags, with 0 schema violations. Against the frozen baseline, 0 of 76 historical results changed. Hand-worked rules holdout: 44 of 44 on its first run. Labelled fraud and look-alike cases: 32 of 32, with 0 false positives.
+
+| Mandatory item | Where |
+|---|---|
+| M1 discovery, pilot, rollout | [DISCOVERY.md](docs/DISCOVERY.md), [ROLLOUT.md](docs/ROLLOUT.md), [SECURITY.md](docs/SECURITY.md) |
+| M2 extraction | `pages.py`, `extract.py`, `assemble.py`, `fallback.py` |
+| M3 adjudication | `rules.py`, [RULE_ASSUMPTIONS.md](docs/RULE_ASSUMPTIONS.md) |
+| M4 fraud | `fraud.py`, `evals/fraud_cases.py` |
+| M5 workbench | `frontend/`, fast lane, briefing, scorecard |
+| M6 core adapter | `soap_core.py`, outbox in `pipeline.py`, [RUNBOOK.md](docs/RUNBOOK.md) |
+| M7 change request | [CHANGELOG.md](CHANGELOG.md), `Ruleset("2027.1")`, `evals/gates.py` |
+| Evals and engineering | [EVALUATION.md](docs/EVALUATION.md), [TEST_MATRIX.md](docs/TEST_MATRIX.md), `.github/workflows/ci.yml`, `Makefile` |
+| Bonus | Hindi letters and reading, Handwriting check (no genuine sample scored yet), claim chat (`evals/chat_checks.py`), Docker Compose (not run in this sandbox, see below) |
+
+Demo script: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
+
 | Read | For |
 |---|---|
 | [docs/DISCOVERY.md](docs/DISCOVERY.md) | Problem, 5-officer pilot, success metrics, risks, data residency, rollout |
@@ -60,9 +89,16 @@ cp deploy/env.example .env      # fill in the Azure, core system and sign-in key
 docker compose up -d --build    # http://localhost:8080
 docker compose exec api python -m copilot.seed    # optional: load the sample claims
 ```
-**Tests:** `pip install -r deploy/requirements.txt pytest && pytest`
+**Tests:** `pip install -r deploy/requirements.txt pytest && pytest` (278 pass). Use `make test`, `make evals`, `make holdout`, `make fraud`, `make hook BASE=https://host` and `make health`.
 
-**Automatic checks:** copy `deploy/github-ci.yml` to `.github/workflows/ci.yml`. It runs the tests, the evals and the Docker install on every push.
+**Automatic checks:** `.github/workflows/ci.yml` runs the tests, the cached evals and gates, the holdout and fraud cases, a frozen-lockfile frontend build, and the Docker Compose build and boot. Live Azure and hook checks run only when started by hand, with repository secrets. The workflow has not run yet: it starts after the repository is pushed.
+
+**Docker status:** the images and the compose file have not been built here, because this sandbox has no Docker. Checked instead:
+- the backend requirements resolve: `pip install --dry-run`, 57 packages;
+- the frontend installs from the committed lockfile with `--frozen-lockfile`;
+- the production frontend build succeeds.
+
+The lockfile is kept at `deploy/frontend-yarn.lock`, which `Dockerfile.frontend` copies, because the hosting platform does not commit `frontend/yarn.lock`. Azure, Clerk and the SOAP core are outside services: the install starts without them, but reading, sign-in and decision sync need them. Set `PUBLIC_BASE_URL` when the hook sits behind a proxy that rewrites the host.
 
 **Read the documents again with Azure:** delete `evals/cache/pack` and `evals/cache/change`, then `python evals/extract_pack.py`.
 
@@ -90,5 +126,5 @@ backend/copilot/
   fastlane.py   which claims are clean enough for quick sign-off
   assist.py     officer chat and letters
 frontend/       officer workbench (React)
-evals/          test runner, cases, saved readings       tests/   92 unit tests
+evals/          test runner, cases, saved readings, reports/, baseline/      tests/   278 tests
 ```

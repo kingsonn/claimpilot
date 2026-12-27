@@ -1,0 +1,29 @@
+{
+ "ran": "2026-12-27",
+ "commit": "d4d5d2e+uncommitted",
+ "mode": "rules-only holdout (facts given, no reading)",
+ "cases": 44,
+ "all_ok": 44,
+ "payable_exact": 1.0,
+ "payable_mean_error_inr": 0.0,
+ "payable_max_error_inr": 0,
+ "decision_accuracy": 1.0,
+ "claim_type_accuracy": 1.0,
+ "rules_version_accuracy": 1.0,
+ "query_rate": 0.1590909090909091,
+ "wrong_payment_recommendations": 0,
+ "decision_confusion": {
+  "approve->approve": 9,
+  "partial->partial": 22,
+  "query->query": 7,
+  "reject->reject": 6
+ },
+ "by_group": {
+  "ambiguous": "4/4",
+  "daycare": "6/6",
+  "interaction": "18/18",
+  "m7_copay": "8/8",
+  "ordinary": "8/8"
+ },
+ "misses": []
+}

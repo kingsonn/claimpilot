@@ -206,10 +206,26 @@ async def fix_field(cid: str, body: FieldFix, member: dict = Depends(current_mem
         raise HTTPException(422, "Enter a value")
     before = claim["result"]
     await db.claims.update_one({"_id": cid}, {"$set": {f"corrections.{body.field}": value}})
-    after = (await pipeline.recompute(cid))["result"]
+    out = await pipeline.recompute(cid)
+    if body.field in ("diagnosis", "procedure") and claim.get("policy"):
+        out = await _reread_clauses(cid, claim, out)
+    after = out["result"]
     await audit(cid, claim["claim_id"], member["email"], "field_corrected", {"field": body.field, "from": old, "to": value, "reason": body.reason,
-                                                                          "payable_before": before["payable_amount"], "payable_after": after["payable_amount"]})
+                                                                          "payable_before": before["payable_amount"], "payable_after": after["payable_amount"],
+                                                                          "decision_before": before["decision"], "decision_after": after["decision"],
+                                                                          "claim_type_before": before.get("claim_type"), "claim_type_after": after.get("claim_type")})
     return after
+
+
+async def _reread_clauses(cid: str, claim: dict, out: dict) -> dict:
+    """A new diagnosis or procedure can change waiting periods and exclusions, so the old clause reading is not reused."""
+    facts = assemble.facts({**out["record"], "lines": out["lines_raw"], "discharge_text": out["discharge_text"]}, None)
+    try:
+        interpretation, _ = await clauses.interpret(claim["policy"]["plan"], facts)
+    except Exception:
+        interpretation = clauses.by_rules_only(facts, "unavailable")
+    await db.claims.update_one({"_id": cid}, {"$set": {"interpretation": interpretation}})
+    return await pipeline.recompute(cid)
 
 
 class NetworkIn(BaseModel):
@@ -269,7 +285,7 @@ async def _save_decision(claim: dict, member: dict, action: str, decision: str, 
         if used and amount > used[1]:
             raise HTTPException(409, f"Only ₹{rules.inr(used[1])} of the sum insured is left this policy year. Change the amount.")
     officer = {"action": action, "decision": decision, "payable_amount": amount, "reason": reason, "by": member["email"], "name": member["name"], "at": now(), "fast_lane": fast,
-               "review_seconds": await scorecard.seconds_on(cid, member), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"]}
+               "review_seconds": await scorecard.seconds_on(cid, member), "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "rules_version": r["rules_version"], "approve_share_pct": r.get("approve_share_pct")}
     only = {"status": "ready", "fast_lane": True} if fast else {}
     done = await db.claims.update_one({"_id": cid, "version": claim["version"], **only}, {"$set": {"status": "decided", "officer": officer, "version": version, "decided_at": now(),
                                                                                                 "core": {"state": "pending", "reference": None, "at": now()}}})
@@ -277,7 +293,8 @@ async def _save_decision(claim: dict, member: dict, action: str, decision: str, 
         raise HTTPException(409, "Someone else changed this claim. Reload it and check.")
     await pipeline.queue_for_core(cid)
     await audit(cid, claim["claim_id"], member["email"], "decision_overridden" if action == "override" else "decision_approved",
-                {"decision": decision, "payable_amount": amount, "reason": reason, "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "version": version, "fast_lane": fast})
+                {"decision": decision, "payable_amount": amount, "reason": reason, "engine_decision": r["decision"], "engine_amount": r["payable_amount"], "version": version, "fast_lane": fast,
+                 "rules_version": r["rules_version"], "approve_share_pct": r.get("approve_share_pct")})
     return officer
 
 
@@ -336,7 +353,7 @@ async def core_retry(cid: str, member: dict = Depends(current_member)):
     row = await db.outbox.find_one({"claim": cid, "version": claim["version"]})
     if not row:
         raise HTTPException(409, "Nothing was sent for this claim yet")
-    await db.outbox.update_one({"_id": row["_id"]}, {"$set": {"state": "sent" if row.get("reference") else "pending", "next_at": now(), "attempts": 0}})
+    await db.outbox.update_one({"_id": row["_id"]}, {"$set": {"state": "sent" if row.get("reference") else "pending", "next_at": now(), "attempts": 0, "status_checks": 0}})
     await audit(cid, claim["claim_id"], member["email"], "core_check_requested")
     return {"ok": True}
 

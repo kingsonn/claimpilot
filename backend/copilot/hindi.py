@@ -20,6 +20,9 @@ REASONS = [
     (r"No bill lines could be read", "बिल की मदें पढ़ी नहीं जा सकीं"),
     (r"Set whether the hospital is in Starr's network.*", "यह तय करना बाकी है कि अस्पताल स्टार के नेटवर्क में है या नहीं"),
     (r"Some files could not be opened", "कुछ फ़ाइलें खुल नहीं सकीं"),
+    (r"Day-care procedure shown as done: .*", "काग़ज़ों में सूची वाली डे-केयर प्रक्रिया की गई दिखती है"),
+    (r"Day-care claim, but the papers do not show .*", "डे-केयर दावा है, पर काग़ज़ों में सूची वाली कोई डे-केयर प्रक्रिया की गई नहीं दिखती। भुगतान से पहले एनेक्सर II से प्रक्रिया की पुष्टि करें (धारा 1.1)"),
+    (r"Stay is under a day and no listed day-care procedure .*", "भर्ती एक दिन से कम की है और कोई सूची वाली डे-केयर प्रक्रिया नहीं दिखती, इसलिए यह अस्पताल में भर्ती न मानी जाए (धारा 1.1)। भुगतान से पहले पुष्टि करें"),
 ]
 CLAUSE_NAMES = {
     "1.3": ("Sum insured", "बीमा राशि"), "2.1": ("Covered hospital expenses", "शामिल अस्पताल खर्च"), "3.1": ("First 30 days waiting period", "पहले 30 दिनों की प्रतीक्षा अवधि"),

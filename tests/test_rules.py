@@ -50,7 +50,7 @@ def test_day_care_detection(text, dis, expected):
 
 def test_day_care_keeps_non_payables_cataract_limit_waiting_and_copay():
     lines = (("Surgeon fees", 60000), ("Gloves", 500))
-    day = {"dis": "2027-01-10", "diagnosis": "Cataract"}
+    day = {"dis": "2027-01-10", "diagnosis": "Cataract", "procedure": "Phacoemulsification with IOL"}
     assert pay(claim(lines=lines, **day), SMART)["payable_amount"] == 40000
     assert pay(claim(lines=lines, network=False, **day), SENIOR)["payable_amount"] == 21000
     assert pay(claim(lines=(("Pharmacy", 1000), ("Gloves", 500)), **day), SMART)["payable_amount"] == 1000

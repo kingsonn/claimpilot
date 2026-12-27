@@ -2,7 +2,10 @@
 import os
 from urllib.parse import unquote, urlparse
 
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from .fraud import LABELS as CLIENT_FLAGS
@@ -25,6 +28,8 @@ def _enabled():
 
 
 def _base(request: Request) -> str:
+    if fixed := os.environ.get("PUBLIC_BASE_URL", "").strip().rstrip("/"):
+        return fixed
     host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
     proto = request.headers.get("x-forwarded-proto") or request.url.scheme
     return f"{proto.split(',')[0].strip()}://{host.split(',')[0].strip()}"
@@ -44,6 +49,20 @@ def hook_result(claim: dict) -> dict:
     fields["discharge_date"] = f["discharge_date"].get("inferred") or f["discharge_date"]["value"]
     return {"decision": r["decision"], "payable_amount": r["payable_amount"], "claim_type": r["claim_type"], "fields": fields,
             "fraud_flags": [s["flag"] for s in claim["signals"] if s["flag"] in CLIENT_FLAGS]}
+
+
+FIXTURE_SETS = {"claims", "change_request_cases", "blind_cases", "blind_cases_2", "blind_cases_3", "blind_cases_4", "blind_cases_5"}
+DATA = Path(__file__).resolve().parents[2] / "data"
+
+
+@router.get("/fixtures/{name}/{claim}/{file}")
+async def fixture(name: str, claim: str, file: str):
+    """The synthetic client pack, so evals/e2e_hook.py can give the hook real public links. Only while the hook is on; nothing outside data/."""
+    _enabled()
+    path = (DATA / name / claim / file).resolve()
+    if name not in FIXTURE_SETS or DATA not in path.parents or not path.is_file():
+        raise HTTPException(404, "Not found")
+    return FileResponse(path)
 
 
 @router.get("/claims/{run_id}")

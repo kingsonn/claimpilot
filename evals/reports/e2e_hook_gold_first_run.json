@@ -1,0 +1,695 @@
+{
+ "mode": "D: public hook end to end",
+ "base": "https://claimpilot-in--3nrjw0un.preview.emergentagent.com",
+ "set": "gold",
+ "ran": "2026-12-27T11:18:29.403255+00:00",
+ "commit": "d4d5d2e+uncommitted",
+ "claims": 20,
+ "finished": 20,
+ "failed_or_timed_out": 0,
+ "fully_right": 20,
+ "payable_exact": 1.0,
+ "payable_mean_error_inr": 0,
+ "payable_max_error_inr": 0,
+ "decision_accuracy": 1.0,
+ "claim_type_accuracy": 1.0,
+ "field_accuracy": 1.0,
+ "fraud_precision": 1.0,
+ "fraud_recall": 1.0,
+ "schema_violations": 0,
+ "query_rate": 0.1,
+ "wrong_payment_recommendations": 0,
+ "latency_s": {
+  "p50": 119.35,
+  "p95": 205.2,
+  "max": 214.4
+ },
+ "cases": [
+  {
+   "claim_id": "CLM001",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 51300,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 51300,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 30.1,
+   "queue_s": 2.0,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM002",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 29900,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 29900,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 30.0,
+   "queue_s": 1.9,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM003",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 83767,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 83767,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 51.2,
+   "queue_s": 25.2,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM004",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 35700,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 35700,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 51.3,
+   "queue_s": 29.9,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM005",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 33733,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 33733,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 71.6,
+   "queue_s": 51.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM006",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 84400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 84400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 63.3,
+   "queue_s": 51.1,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM007",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 83900,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 83900,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 83.1,
+   "queue_s": 63.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM008",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "query",
+    "payable_amount": 43743,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "total_mismatch"
+    ]
+   },
+   "want": {
+    "decision": "query",
+    "payable_amount": 43743,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "total_mismatch"
+    ]
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 98.6,
+   "queue_s": 71.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM009",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 100080,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 100080,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 106.4,
+   "queue_s": 83.1,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM010",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 44145,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 44145,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 117.5,
+   "queue_s": 98.5,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM011",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 114500,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 114500,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 121.2,
+   "queue_s": 102.5,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM012",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 135.7,
+   "queue_s": 117.5,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM013",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 142.7,
+   "queue_s": 121.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM014",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 56080,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 56080,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 153.1,
+   "queue_s": 135.7,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM015",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 59845,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 59845,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 160.0,
+   "queue_s": 142.7,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM016",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "query",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "impossible_dates"
+    ]
+   },
+   "want": {
+    "decision": "query",
+    "payable_amount": 40000,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "impossible_dates"
+    ]
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 173.3,
+   "queue_s": 153.1,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM017",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "approve",
+    "payable_amount": 131400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 131400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 186.4,
+   "queue_s": 160.0,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM018",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 192.8,
+   "queue_s": 173.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM019",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 33522,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 33522,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 205.2,
+   "queue_s": 186.3,
+   "payable_error": 0,
+   "ok": true
+  },
+  {
+   "claim_id": "CLM020",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "schema_errors": [],
+   "got": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "fields_right": {
+    "discharge_date": true,
+    "total_billed": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "admission_date": true
+   },
+   "total_s": 214.4,
+   "queue_s": 192.7,
+   "payable_error": 0,
+   "ok": true
+  }
+ ]
+}

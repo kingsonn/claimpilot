@@ -30,7 +30,7 @@ def test_each_planted_fraud():
     assert flags([bill(), page(1, "discharge", patient_name="Rekha Rao")]) == ["name_age_mismatch"]
     assert flags([bill(), page(1, "discharge", age=37)]) == ["name_age_mismatch"]
     assert flags([{**bill(), "data": {**bill()["data"], "discharge_date": "2026-10-30"}}]) == ["impossible_dates"]
-    assert flags([bill()], [{"claim_id": "C9", "bill_number": "A/1"}]) == ["duplicate_bill"]
+    assert flags([bill()], [{"claim_id": "C9", "bill_number": "A/1", "bill_key": "A1", "fingerprint": None}]) == ["duplicate_bill"]
 
 
 def test_small_name_and_age_differences_are_not_fraud():

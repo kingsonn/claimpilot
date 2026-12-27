@@ -90,7 +90,7 @@ export const DecisionBar = ({ claim, reload, openPapers }) => {
         </div>
       </div>
       {o ? <p className="mt-3 text-sm" data-testid="officer-decision">{o.action === "override" ? `Changed from ${inr(o.engine_amount)}` : "Accepted"} by {o.name}, {when(o.at)}.{o.reason && ` “${o.reason}”`} <Tag className="ml-1" data-testid="core-state">{SYNC[claim.core?.state]}{claim.core?.reference && ` ${claim.core.reference}`}</Tag>
-        {["failed", "mismatch", "retrying"].includes(claim.core?.state) && <Button size="sm" variant="link" onClick={() => act(() => api.post(`/claims/${claim.id}/core-retry`), "Checking with the core system")} data-testid="core-retry">Try again</Button>}</p> : null}
+        {["failed", "mismatch", "retrying", "needs_check"].includes(claim.core?.state) && <Button size="sm" variant="link" onClick={() => act(() => api.post(`/claims/${claim.id}/core-retry`), "Checking with the core system")} data-testid="core-retry">Try again</Button>}</p> : null}
       <ul className="mt-3 list-disc space-y-0.5 pl-4 text-sm" data-testid="decision-reasons">{reasons.map((x) => <li key={x}>{x}</li>)}</ul>
       {backup && <p className="mt-3 text-sm" data-testid="backup-notice">The AI did not read all of this claim. <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => api.post(`/claims/${claim.id}/reprocess`), "Reading again")} data-testid="read-again">Read again with AI</Button></p>}
       {!claim.policy && !o && <PolicyQuestion claim={claim} act={act} busy={busy} />}

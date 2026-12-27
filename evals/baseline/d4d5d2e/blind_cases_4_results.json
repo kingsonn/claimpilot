@@ -1,0 +1,20 @@
+{
+ "claims": 8,
+ "payable_exact": 1.0,
+ "payable_mean_error_inr": 0,
+ "decision_accuracy": 1.0,
+ "claim_type_accuracy": 1.0,
+ "fraud_precision": 1.0,
+ "fraud_recall": 1.0,
+ "fields": {
+  "per_field": {
+   "patient_name": 1.0,
+   "admission_date": 1.0,
+   "discharge_date": 1.0,
+   "diagnosis": 1.0,
+   "total_billed": 1.0
+  },
+  "f1": 1.0
+ },
+ "wrong_amount_not_sent_to_officer": 0
+}

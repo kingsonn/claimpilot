@@ -69,6 +69,17 @@ SPECIFIC_WAIT = {
 ACCIDENT = r"accident|fracture|trauma|\bfall\b|injur|burn|dislocation"
 EXCLUDED = r"self[- ]inflicted|cosmetic (?:surgery|treatment|procedure)|liposuction|hair transplant"
 DAY_CARE_LIST = r"cataract|phaco|dialysis|chemotherap|lithotripsy|\beswl\b|kidney stone|renal calcul|tonsil|endoscop|colonoscop|gastroscop|bronchoscop|cystoscop"
+# Words that show a listed day-care procedure was done. A diagnosis alone (tonsillitis, kidney stones, cataract) is not proof.
+DAY_CARE_PROCEDURES = {
+    "cataract surgery": r"phaco\w*|cataract\s+(?:surgery|extraction|operation)|\b(?:m?sics|ecce)\b|\biol\b|intra-?ocular lens",
+    "dialysis": r"(?:haemo|hemo|peritoneal\s+)?dialysis",
+    "chemotherapy": r"chemotherap\w*|chemo\s*(?:cycle|session|infusion)",
+    "lithotripsy": r"lithotri\w*|\beswl\b|\brirs\b",
+    "tonsillectomy": r"(?:adeno)?tonsillectomy",
+    "endoscopy": r"endoscop\w*|colonoscop\w*|gastroscop\w*|bronchoscop\w*|cystoscop\w*|sigmoidoscop\w*|\b(?:ogd|egd|ercp)\b",
+}
+NOT_DONE = re.compile(r"(?:\b(?:advis|recommend|plann|schedul|propos|suggest|consider|refer|await|defer)\w*|\bno|\bnot|\bwithout|\bfor future|\bnext)\b[^.;\n]{0,25}$", re.I)
+NOT_DONE_AFTER = re.compile(r"^[^.;\n]{0,15}?\b(?:advis|recommend|plann|schedul|propos|deferr|await)\w*|^[^.;\n]{0,15}?\bto be (?:done|given|started)", re.I)
 CATEGORY_WORDS = [
     ("icu", r"\bicu\b|intensive care|\biccu\b|\bnicu\b"),
     ("nursing", r"nursing"),
@@ -169,6 +180,16 @@ def says_day_care(text: str) -> bool:
     return bool(re.search(r"(?<!not a )(?<!not )(?<!non-)\bday[\s-]?care\b", text or "", re.I))
 
 
+def day_care_procedure(facts: dict) -> str | None:
+    """The listed day-care procedure the papers show as performed: procedure field, discharge summary or a bill line. Planned or advised ones do not count."""
+    texts = [facts.get("procedure") or "", facts.get("discharge_text") or "", *(ln.get("description") or "" for ln in facts.get("lines") or [])]
+    for name, rx in DAY_CARE_PROCEDURES.items():
+        for text in texts:
+            if any(not NOT_DONE.search(text[:m.start()]) and not NOT_DONE_AFTER.search(text[m.end():]) for m in re.finditer(rx, text, re.I)):
+                return name
+    return None
+
+
 def claim_type(facts: dict, rules: Ruleset) -> str:
     if not rules.day_care:
         return "inpatient"
@@ -235,10 +256,16 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None, approve_
         if not exclusion:
             clauses.add("CR-2027.1")
         kind = ["Day-care claim: no 24-hour stay needed, room-rent capping not applied"]
-        if not re.search(DAY_CARE_LIST, condition_text, re.I):
-            notes.append("Same-day or day-care stay, but the procedure is not on the client's day-care list. Please confirm.")
+        if procedure := day_care_procedure(facts):
+            kind.append(f"Day-care procedure shown as done: {procedure}")
+        elif not exclusion:
+            queries.append("Day-care claim, but the papers do not show a listed day-care procedure being done (cataract surgery, dialysis, chemotherapy, lithotripsy, "
+                           "tonsillectomy, endoscopy). Confirm the procedure against Annexure II before paying (clause 1.1)")
     elif adm and adm == parse_date(facts.get("discharge_date")):
-        notes.append("Stay looks shorter than 24 hours (clause 1.1). Annexure II was not in the policy pack, so confirm the procedure is listed.")
+        if procedure := day_care_procedure(facts):
+            notes.append(f"Same-day stay for {procedure}, a listed day-care procedure (clause 1.1). Annexure II was not in the policy pack, so confirm it is listed.")
+        elif not exclusion:
+            queries.append("Stay is under a day and no listed day-care procedure is shown as done, so it may not be hospitalisation (clause 1.1). Confirm before paying")
     if adm is None:
         queries.append("Admission date could not be read")
     elif adm < first_rules_date():
@@ -253,7 +280,7 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None, approve_
         decision = "reject"
     else:
         decision = "approve" if D(paid) >= billed * D(approve_ratio) else "partial"
-    return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid,
+    return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid, "approve_share_pct": float(D(approve_ratio) * 100),
             "billed_from_lines": float(billed), "lines": lines, "steps": steps, "copay": copay, "age_at_admission": age,
             "reasons": kind + (reasons or ["Payable as per policy (clause 2.1)"]), "clauses": sorted(clauses), "queries": queries, "notes": notes}
 
