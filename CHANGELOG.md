@@ -1,5 +1,13 @@
 # Changelog
 
+## Second review fixes: 28 December 2026
+- **Day-care procedure wording.** "Not done", "not performed", "cancelled", "not administered", "ruled out", "refused" and "history of" no longer count as the procedure being done. "No complications after dialysis" and "No bleeding following endoscopy" now do. If one paper shows the procedure done and another says it was not, the claim goes to an officer. 19 of 19 wording cases right, up from 9 of 19. The check carries its own version, `eligibility_checks`, separate from the dated financial rulesets ([RULE_ASSUMPTIONS.md](docs/RULE_ASSUMPTIONS.md) A3).
+- **Core reconciliation checks the decision.** A core status that states a decision (APPROVED, PARTIAL, REJECTED, QUERY, PAID and so on) must agree with what we sent, or the claim is shown as a mismatch. The sandbox's generic DECIDED still reconciles. RequestIds, retries and the outbox are unchanged.
+- **Evaluator.** `e2e_hook.py --strict` exits 1 on any failed, unfinished, wrongly shaped or wrong answer, or on a bad status URL (parsed, same host, https behind https, never local unless `--allow-local`). "Fully right" now needs every field too. `--sequential` measures latency without queueing, and stage times come from `GET /api/eval/claims/{id}/timing`. The status contract is unchanged.
+- **Health and version.** `can_process_new_claims` and `?require_workers=true` on `/api/health/ready`. `/api/version` shows the build commit. Docker CI asserts `workers_alive >= 1` and the commit.
+- **Timing.** Downloads and the policy fetch are timed per claim (`download_parallel`, `policy_fetch_parallel`).
+- Tests: 407. That is 129 new: day-care wording 42, reconciliation 58, evaluator 29.
+
 ## Hardening and evidence: 27 December 2026
 Compatibility: no historical result changed. `evals/gates.py` compared the 60 pack claims and 16 change cases with the frozen baseline `d4d5d2e`: 0 changes. The hook schema is unchanged. New database fields are optional.
 - **Day-care eligibility is separate from classification.** M7 classification is unchanged. A day-care or same-day claim must show a listed procedure as *done*: the procedure field, the discharge summary or a bill line. A diagnosis alone, or "advised", "planned" or "not done", does not count. Otherwise the claim goes to `query` and is never rejected. Before, it only added a note and could recommend payment. Same-day stays before 2027 follow clause 1.1 the same way.

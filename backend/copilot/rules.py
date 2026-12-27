@@ -9,6 +9,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 D = Decimal
 ASSOCIATED = {"nursing", "doctor_visit", "surgeon", "anaesthetist", "ot"}
+ELIGIBILITY_CHECKS = "2026-12-28"  # day-care procedure evidence; a quality check, separate from the dated financial rulesets
 APPROVE_RATIO = D("0.95")
 
 
@@ -78,8 +79,71 @@ DAY_CARE_PROCEDURES = {
     "tonsillectomy": r"(?:adeno)?tonsillectomy",
     "endoscopy": r"endoscop\w*|colonoscop\w*|gastroscop\w*|bronchoscop\w*|cystoscop\w*|sigmoidoscop\w*|\b(?:ogd|egd|ercp)\b",
 }
-NOT_DONE = re.compile(r"(?:\b(?:advis|recommend|plann|schedul|propos|suggest|consider|refer|await|defer)\w*|\bno|\bnot|\bwithout|\bfor future|\bnext)\b[^.;\n]{0,25}$", re.I)
-NOT_DONE_AFTER = re.compile(r"^[^.;\n]{0,15}?\b(?:advis|recommend|plann|schedul|propos|deferr|await)\w*|^[^.;\n]{0,15}?\bto be (?:done|given|started)", re.I)
+# What a sentence says about a procedure it names. The last cue in the sentence wins, so "planned but later cancelled" is cancelled
+# and "postponed yesterday and completed today" is performed. A bare "no" only counts straight before the procedure ("no dialysis").
+PROCEDURE_CUES = [
+    ("not_done", r"\bnot\s+(?:been\s+)?(?:done|performed|given|administered|carried\s+out|undertaken|started|required|indicated)\b|\bruled\s+out\b|\brefus\w*|\bdeclin\w*|\bwithheld\b|\babandon\w*|\bcontra-?indicated\b|\bomitted\b"),
+    ("cancelled", r"\bcancel+\w*|\bcalled\s+off\b|\bpostpon\w*|\bdeferr?\w*"),
+    ("planned", r"\b(?:advis|recommend|plann?|schedul|propos|suggest|consider|refer)\w*|\bto\s+be\s+(?:done|given|started|performed)\b|\bwill\s+(?:undergo|need|require)\b|\bawait\w*|\bnext\s+(?:week|month|visit|cycle|session)\b|\bfor\s+future\b"),
+    ("historical", r"\bhistory\s+of\b|\bh/o\b|\bk/c/o\b|\bknown\s+case\s+of\b|\bprevious(?:ly)?\b|\bprior\b|\bin\s+the\s+past\b|\bearlier\s+(?:had|underwent)\b"),
+    ("performed", r"\b(?:performed|done|completed|underwent|undergone|given|administered|carried\s+out|uneventful|successful\w*|tolerated)\b"),
+]
+DONE_BEFORE = re.compile(r"\b(?:after|following|post)[\s-]*$", re.I)
+NO_BEFORE = re.compile(r"\b(?:no|nil|without)\s+$", re.I)
+SENTENCE = re.compile(r"[^.;,\n]+")
+
+
+def _mention_status(sentence: str, m: re.Match, source: str) -> str:
+    found = [(c.start(), c.end(), kind) for kind, rx in PROCEDURE_CUES for c in re.finditer(rx, sentence, re.I)]
+    negated = [(a, b) for a, b, kind in found if kind == "not_done"]
+    cues = [(a, kind) for a, b, kind in found if kind != "performed" or not any(x <= a and b <= y for x, y in negated)]
+    before = sentence[:m.start()]
+    if DONE_BEFORE.search(before):
+        cues.append((m.start(), "performed"))
+    if NO_BEFORE.search(before):
+        cues.append((m.start(), "not_done"))
+    if cues:
+        return max(cues)[1]
+    return "performed" if source in ("procedure", "bill") else "mentioned"
+
+
+def procedure_evidence(facts: dict) -> dict:
+    """Per listed day-care procedure, what the procedure field, the discharge summary and the bill lines say about it.
+    done: shown as performed and nothing says it was not. conflict: one place says done, another says not done or cancelled."""
+    sources = [("procedure", facts.get("procedure") or ""), ("discharge", facts.get("discharge_text") or ""),
+               *(("bill", ln.get("description") or "") for ln in facts.get("lines") or [])]
+    seen = {}
+    for name, rx in DAY_CARE_PROCEDURES.items():
+        for source, text in sources:
+            for sentence in SENTENCE.findall(text):
+                for m in re.finditer(rx, sentence, re.I):
+                    seen.setdefault(name, []).append(_mention_status(sentence, m, source))
+    for name, states in seen.items():
+        done = {"performed", "mentioned"} & set(states)
+        against = {"not_done", "cancelled"} & set(states)
+        if done and against:
+            return {"procedure": name, "done": False, "conflict": True, "states": sorted(set(states))}
+        if done:
+            return {"procedure": name, "done": True, "conflict": False, "states": sorted(set(states))}
+    first = next(iter(seen.items()), None)
+    return {"procedure": first[0] if first else None, "done": False, "conflict": False, "states": sorted(set(first[1])) if first else []}
+
+
+def day_care_procedure(facts: dict) -> str | None:
+    ev = procedure_evidence(facts)
+    return ev["procedure"] if ev["done"] else None
+
+
+def _not_done_reason(ev: dict) -> str:
+    if ev["conflict"]:
+        return f"Papers disagree on whether {ev['procedure']} was done: one place shows it done, another says it was not done or was cancelled. Confirm before paying (clause 1.1)"
+    if ev["procedure"]:
+        word = {"not_done": "not done", "cancelled": "cancelled or postponed", "planned": "only planned or advised", "historical": "only past history"}
+        said = ", ".join(word[s] for s in ev["states"] if s in word) or "not shown as done"
+        return f"Papers name {ev['procedure']} but say it was {said}. Confirm against Annexure II that a listed day-care procedure was done before paying (clause 1.1)"
+    return ""
+
+
 CATEGORY_WORDS = [
     ("icu", r"\bicu\b|intensive care|\biccu\b|\bnicu\b"),
     ("nursing", r"nursing"),
@@ -180,16 +244,6 @@ def says_day_care(text: str) -> bool:
     return bool(re.search(r"(?<!not a )(?<!not )(?<!non-)\bday[\s-]?care\b", text or "", re.I))
 
 
-def day_care_procedure(facts: dict) -> str | None:
-    """The listed day-care procedure the papers show as performed: procedure field, discharge summary or a bill line. Planned or advised ones do not count."""
-    texts = [facts.get("procedure") or "", facts.get("discharge_text") or "", *(ln.get("description") or "" for ln in facts.get("lines") or [])]
-    for name, rx in DAY_CARE_PROCEDURES.items():
-        for text in texts:
-            if any(not NOT_DONE.search(text[:m.start()]) and not NOT_DONE_AFTER.search(text[m.end():]) for m in re.finditer(rx, text, re.I)):
-                return name
-    return None
-
-
 def claim_type(facts: dict, rules: Ruleset) -> str:
     if not rules.day_care:
         return "inpatient"
@@ -256,14 +310,20 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None, approve_
         if not exclusion:
             clauses.add("CR-2027.1")
         kind = ["Day-care claim: no 24-hour stay needed, room-rent capping not applied"]
-        if procedure := day_care_procedure(facts):
-            kind.append(f"Day-care procedure shown as done: {procedure}")
+        ev = procedure_evidence(facts)
+        if ev["done"]:
+            kind.append(f"Day-care procedure shown as done: {ev['procedure']}")
+        elif not exclusion and ev["procedure"]:
+            queries.append(_not_done_reason(ev))
         elif not exclusion:
             queries.append("Day-care claim, but the papers do not show a listed day-care procedure being done (cataract surgery, dialysis, chemotherapy, lithotripsy, "
                            "tonsillectomy, endoscopy). Confirm the procedure against Annexure II before paying (clause 1.1)")
     elif adm and adm == parse_date(facts.get("discharge_date")):
-        if procedure := day_care_procedure(facts):
-            notes.append(f"Same-day stay for {procedure}, a listed day-care procedure (clause 1.1). Annexure II was not in the policy pack, so confirm it is listed.")
+        ev = procedure_evidence(facts)
+        if ev["done"]:
+            notes.append(f"Same-day stay for {ev['procedure']}, a listed day-care procedure (clause 1.1). Annexure II was not in the policy pack, so confirm it is listed.")
+        elif not exclusion and ev["procedure"]:
+            queries.append(_not_done_reason(ev))
         elif not exclusion:
             queries.append("Stay is under a day and no listed day-care procedure is shown as done, so it may not be hospitalisation (clause 1.1). Confirm before paying")
     if adm is None:
@@ -280,7 +340,7 @@ def adjudicate(facts: dict, policy: dict, rules: Ruleset | None = None, approve_
         decision = "reject"
     else:
         decision = "approve" if D(paid) >= billed * D(approve_ratio) else "partial"
-    return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid, "approve_share_pct": float(D(approve_ratio) * 100),
+    return {"rules_version": rules.version, "claim_type": ctype, "decision": decision, "payable_amount": paid, "approve_share_pct": float(D(approve_ratio) * 100), "eligibility_checks": ELIGIBILITY_CHECKS,
             "billed_from_lines": float(billed), "lines": lines, "steps": steps, "copay": copay, "age_at_admission": age,
             "reasons": kind + (reasons or ["Payable as per policy (clause 2.1)"]), "clauses": sorted(clauses), "queries": queries, "notes": notes}
 

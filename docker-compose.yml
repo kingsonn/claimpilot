@@ -1,6 +1,6 @@
 # On-prem install: copy deploy/env.example to .env, fill it in, then run: docker compose up -d --build
 x-backend: &backend
-  build: { context: ., dockerfile: Dockerfile.backend }
+  build: { context: ., dockerfile: Dockerfile.backend, args: { BUILD_COMMIT: "${BUILD_COMMIT:-}" } }
   env_file: .env
   environment: &env
     MONGO_URL: mongodb://mongo:27017

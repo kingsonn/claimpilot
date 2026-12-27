@@ -110,7 +110,9 @@ async def _render(claim: dict) -> tuple[list[dict], list[str]]:
     kept, bad = len(rows), list(claim.get("bad_files", [])) if any(f.get("done") for f in claim["files"]) else []
 
     async def load(f):
+        t = time.monotonic()
         data = await (get_blob(f["blob"]) if f.get("blob") else download.fetch(f["url"]))
+        claim["_fetch_ms"] = max(claim.get("_fetch_ms", 0), int((time.monotonic() - t) * 1000))
         try:
             return f, await asyncio.to_thread(page_tools.render, data)
         except page_tools.BadFile:
@@ -234,7 +236,13 @@ async def process(claim: dict):
     rows, _ = await _render(claim)
     lap("open_files")
     await _stage(cid, "Reading pages")
-    policy_task = asyncio.create_task(get_policy(claim["policy_number"])) if claim["policy_number"] else None
+    async def timed_policy(number):
+        t = time.monotonic()
+        try:
+            return await get_policy(number)
+        finally:
+            timing["policy_fetch_parallel"] = int((time.monotonic() - t) * 1000)
+    policy_task = asyncio.create_task(timed_policy(claim["policy_number"])) if claim["policy_number"] else None
     reads = await asyncio.gather(*[_read(claim, p) for p in rows], return_exceptions=True)
     lap("read_pages")
     policy = (await asyncio.gather(policy_task, return_exceptions=True))[0] if policy_task else None
@@ -274,11 +282,12 @@ async def process(claim: dict):
     await db.bill_index.update_many({"claim_id": claim["claim_id"], "claim": {"$ne": cid}}, {"$set": {"active": False}})
     result = await recompute(cid)
     lap("rules_and_fraud")
-    timing["total"] = sum(timing.values())
+    timing["download_parallel"] = claim.pop("_fetch_ms", 0)
+    timing["total"] = sum(v for k, v in timing.items() if not k.endswith("_parallel"))
     done = await db.claims.update_one({"_id": cid, "status": "processing", "job.worker": WORKER}, {"$set": {"status": "ready", "stage": "Ready", "ready_at": now(), "timing": timing, "error": None}})
     if not done.modified_count:
         return  # another worker took over while this one was stuck, and it reports the result
-    await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"].get(k) for k in ("decision", "payable_amount", "claim_type", "rules_version", "approve_share_pct", "reasons", "clauses", "queries")}
+    await audit(cid, claim["claim_id"], "system", "adjudicated", {k: result["result"].get(k) for k in ("decision", "payable_amount", "claim_type", "rules_version", "approve_share_pct", "eligibility_checks", "reasons", "clauses", "queries")}
                 | {"fraud_flags": [s["flag"] for s in result["signals"]]})
     for later in await _matches(claim, record, later=True):
         if await db.claims.count_documents({"_id": later["claim"], "status": "ready"}):
@@ -461,12 +470,15 @@ async def push_due():
     return True
 
 
-CORE_DONE = {"DECIDED", "APPROVED", "PARTIAL", "REJECTED", "SETTLED", "PAID", "CLOSED"}
 CORE_WORKING = {"RECEIVED", "PENDING", "QUEUED", "PROCESSING", "IN_PROGRESS", "SUBMITTED", "ACCEPTED"}
+CORE_GENERIC_DONE = {"DECIDED", "CLOSED", "COMPLETED"}  # the sandbox answers DECIDED for every decision
+CORE_SAYS = {"APPROVED": {"approve"}, "APPROVE": {"approve"}, "PARTIAL": {"partial"}, "PARTIALLY_APPROVED": {"partial"},
+             "REJECTED": {"reject"}, "REJECT": {"reject"}, "DENIED": {"reject"}, "DECLINED": {"reject"},
+             "QUERY": {"query"}, "QUERIED": {"query"}, "ON_HOLD": {"query"}, "PAID": {"approve", "partial"}, "SETTLED": {"approve", "partial"}}
 
 
 def reconcile(item: dict, live: dict) -> tuple[str, str]:
-    """reconciled only when the core has finished and shows our reference and our amount. Anything else is said plainly."""
+    """reconciled only when the core has finished, shows our reference and amount, and any decision its status states is ours."""
     status = (live.get("status") or "").upper()
     if status in CORE_WORKING:
         return "sent", f"Core status {status}: still working"
@@ -474,9 +486,12 @@ def reconcile(item: dict, live: dict) -> tuple[str, str]:
         return "mismatch", f"Core shows reference {live.get('reference')}, we sent {item['reference']}"
     if live.get("payable_amount") is None or abs(float(live["payable_amount"]) - float(item["amount"])) > 0.5:
         return "mismatch", f"Core shows ₹{live.get('payable_amount')}, we sent ₹{item['amount']}"
-    if status not in CORE_DONE:
+    if status in CORE_SAYS:
+        if item.get("decision") not in CORE_SAYS[status]:
+            return "mismatch", f"Core status {status} contradicts our decision {item.get('decision')}"
+    elif status not in CORE_GENERIC_DONE:
         return "needs_check", f"Core answered an unknown status {status or 'none'}"
-    return "reconciled", f"Core status {status}, reference and amount match"
+    return "reconciled", f"Core status {status}, reference, amount and decision agree"
 
 
 async def _core_state(item: dict, state: str, reference):

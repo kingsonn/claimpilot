@@ -1,0 +1,121 @@
+{
+ "before_commit": "9db34d9",
+ "cases": [
+  {
+   "text": "Dialysis performed",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "Scheduled for dialysis",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis not done",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis was not performed",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis cancelled due to instability",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Chemotherapy not administered",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Endoscopy ruled out",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Patient refused dialysis",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Previous history of dialysis",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "History of dialysis",
+   "want": "query",
+   "before": "approve",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis planned next week",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "No complications after dialysis",
+   "want": "approve",
+   "before": "query",
+   "after": "approve"
+  },
+  {
+   "text": "Dialysis performed without complications",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "No bleeding following endoscopy",
+   "want": "approve",
+   "before": "query",
+   "after": "approve"
+  },
+  {
+   "text": "Chemotherapy completed successfully",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "Dialysis was initially planned but later cancelled",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "Dialysis was postponed yesterday and completed today",
+   "want": "approve",
+   "before": "approve",
+   "after": "approve"
+  },
+  {
+   "text": "Chemotherapy advised, IV fluids given",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  },
+  {
+   "text": "No dialysis required",
+   "want": "query",
+   "before": "query",
+   "after": "query"
+  }
+ ],
+ "before_right": 9,
+ "after_right": 19
+}

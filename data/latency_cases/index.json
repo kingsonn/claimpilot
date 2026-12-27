@@ -1,0 +1,26 @@
+[
+ {
+  "claim_id": "LAT-10",
+  "policy_number": "STH2400074",
+  "files": [
+   "claim.pdf"
+  ],
+  "network": true
+ },
+ {
+  "claim_id": "LAT-20",
+  "policy_number": "STH2400074",
+  "files": [
+   "claim.pdf"
+  ],
+  "network": true
+ },
+ {
+  "claim_id": "LAT-40",
+  "policy_number": "STH2400074",
+  "files": [
+   "claim.pdf"
+  ],
+  "network": true
+ }
+]

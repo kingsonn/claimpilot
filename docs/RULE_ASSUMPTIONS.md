@@ -28,14 +28,35 @@ Every place where the brief, the policy wording and the client's gold labels do 
 ## A2. Sum insured is applied after co-pay
 Clause 1.3: "Sum insured is the maximum amount payable in a policy year". Clause 6.1 and the change request put co-pay "after all other deductions and sub-limits". We read the sum insured as a cap on the amount paid, not as a sub-limit. Co-pay is worked on the eligible bill, then the payment is capped. Example: ₹1,00,000 eligible, Senior, non-network, sum insured ₹50,000. 30% co-pay gives ₹70,000, capped to **₹50,000**. The other reading would give ₹35,000. This is unchanged from the first release, and `test_sum_insured_caps_the_amount_after_copay` pins it. Confirm it with Starr. If they choose the other order, it is a single dated `Ruleset` change.
 
-## A3. Day-care eligibility is separate from day-care classification
-- **Classification (M7, from 1 Jan 2027):** `daycare` if the discharge summary says "day care" or "day-care", or admission and discharge fall on the same date. This is unchanged.
-- **Eligibility:** a listed day-care procedure must be shown as *done*. That means the procedure field, the discharge summary or a bill line names it: cataract surgery (phaco, SICS, IOL), dialysis, chemotherapy, lithotripsy (ESWL, RIRS), tonsillectomy, or endoscopy (OGD, colonoscopy and similar).
-  - A diagnosis alone is not proof. "Kidney stones" is not lithotripsy, and "tonsillitis" is not tonsillectomy.
-  - "Advised", "planned", "scheduled", "not done" and "next" around the word do not count.
-- **Outcome when not shown:** `query`, with the reason "confirm the procedure against Annexure II". The claim is never rejected for this, because Annexure II was not in the pack. An exclusion (waiting period, excluded treatment) still decides first.
-- **Same-day stays before 2027:** they stay `inpatient`, as the M7 cut-off requires. Clause 1.1 needs 24 hours unless the procedure is in Annexure II, so a same-day stay with no listed procedure now goes to `query`. Before this release it only added a note. No claim in the client pack or our earlier sets is affected (`evals/gates.py`: 0 changes in 76 results).
-- **Timestamps:** stays are compared by calendar date, because the pack has no admission times. A stay that crosses midnight is not treated as 24 hours. No time is ever invented.
+## A3. Day-care: three separate layers
+| Layer | What it is | Dated by | Code |
+|---|---|---|---|
+| **A. Historical financial rules** | Room-rent limits, proportional deduction, non-payables, waiting periods, sub-limits, age co-pay, sum insured | `Ruleset("2026.1")`, admissions before 1 Jan 2027 | `rules.RULESETS[0]` |
+| **B. The 2027 change (M7)** | Day-care classification, no room cap on day-care, network co-pay +15% capped at 30% | `Ruleset("2027.1")`, admissions from 1 Jan 2027 | `rules.RULESETS[1]` |
+| **C. Eligibility quality check** | Is a listed day-care procedure shown as *done*? | `ELIGIBILITY_CHECKS = "2026-12-28"`, stored on every result and in the `adjudicated` audit event | `rules.procedure_evidence` |
+
+- **Classification (B)** is exactly as the change request says. From 1 Jan 2027 a claim is `daycare` if the discharge summary says "day care" or "day-care", or if admission and discharge are on the same date. Eligibility never changes the claim type.
+- **Eligibility (C)** reads the procedure field, the discharge summary and the bill lines.
+  - Each mention of cataract surgery, dialysis, chemotherapy, lithotripsy, tonsillectomy or endoscopy is placed in one of these states: performed, planned, cancelled or postponed, not done (including refused, ruled out, withheld and "not required"), history only, or a bare mention.
+  - The last cue in the clause decides the state. "Planned but later cancelled" counts as cancelled. "Postponed yesterday and completed today" counts as performed.
+  - "After" or "following" the procedure means it was done ("No complications after dialysis"). A bare "no" only counts straight before the procedure ("No dialysis required"), not anywhere near it.
+  - A bare name in the procedure field or on a bill line counts as done.
+- **Outcome.** The claim is eligible when a mention is performed or a bare mention, and nothing says it was not done or was cancelled.
+  - If one place shows the procedure done and another says not done or cancelled, the claim goes to `query`: "papers disagree".
+  - Planned, cancelled, not done, history only, or no procedure named also send the claim to `query`, with the reason.
+  - Eligibility never rejects a claim, and it never changes rupees. Exclusions such as waiting periods still decide first. No new hook field was added.
+- **Before and after**, `python evals/daycare_edge_cases.py`: the rules at `9db34d9` got 9 of 19 wording cases right. Now 19 of 19. The 6 procedures each have a done case, a not-done case and a disagreement case in `tests/test_daycare_context.py`.
+
+### What changed for pre-2027 claims, stated plainly
+- **Financial rules (A) are unchanged.**
+  - A pre-2027 claim never gets a 2027 clause. The gate checks all 76 cached claims, and the invariant and boundary tests check it too.
+  - Decided claims are never recomputed.
+- **The quality check (C) does change some pre-2027 recommendations, on purpose.**
+  - A **same-day** stay before 2027 with no listed procedure shown as done is now `query` (clause 1.1 needs 24 hours unless the procedure is in Annexure II). Before 27 Dec 2026 such a claim got a note and could be `approve`.
+  - The same applies when the papers say the procedure was not done, was cancelled, or is history only. Before 28 Dec those counted as done.
+  - Longer stays are not touched.
+- **Evidence is limited.** No claim in the 60-claim client pack, the 16 change cases or the 44 blind cases is a same-day stay with a missing or negated procedure. So the gate's "0 of 76 changed" does **not** prove that every possible historical claim keeps its recommendation. It proves the cases we hold did.
+- **Claims already in the queue** get the checks in force when a worker reads them. The money comes from the admission-date ruleset either way. Each result stores `eligibility_checks`, so an officer or auditor can see which checks applied.
 
 ## A4. Discharge date in the hook is the inferred one when the printed one is impossible
 The client's gold label for CLM016 is discharge `2026-10-17`, but the papers print `2026-10-14`, which is before admission. The client's label matches the date worked out from the stated length of stay. So the hook returns `inferred` when there is one, and the printed value otherwise. Both are stored separately (`fields.discharge_date.printed` and `.inferred`). The `impossible_dates` flag is still raised, and the workbench shows both dates.

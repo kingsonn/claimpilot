@@ -54,12 +54,23 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp deploy/env.example .env
       - run: docker compose config -q
-      - run: docker compose build
+      - run: BUILD_COMMIT=${{ github.sha }} docker compose build
       - run: docker compose up -d
       - name: API answers through nginx
         run: for i in $(seq 60); do curl -fs localhost:8080/api/health && exit 0; sleep 3; done; docker compose ps; docker compose logs --tail 100; exit 1
-      - name: Workers report in
-        run: for i in $(seq 30); do curl -fs localhost:8080/api/health/ready && exit 0; sleep 3; done; docker compose logs worker --tail 100; exit 1
+      - name: API, database and at least one worker are up
+        run: |
+          for i in $(seq 30); do
+            if out=$(curl -fs "localhost:8080/api/health/ready?require_workers=true"); then
+              echo "$out"
+              echo "$out" | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['database']=='ok' and d['workers_alive']>=1 and d['can_process_new_claims'], d"
+              exit $?
+            fi
+            sleep 3
+          done
+          docker compose ps; docker compose logs worker --tail 100; exit 1
+      - name: Running build is this commit
+        run: curl -fs localhost:8080/api/version | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['commit']=='${{ github.sha }}', d; print(d)"
       - if: always()
         run: docker compose down -v
 
@@ -79,4 +90,4 @@ jobs:
         with: { python-version: "3.11" }
       - run: pip install -r deploy/requirements.txt
       - name: Public hook, end to end (only the HTTP interface)
-        run: python evals/e2e_hook.py --base "$HOOK_URL" --set change --limit 4
+        run: python evals/e2e_hook.py --base "$HOOK_URL" --set change --limit 4 --sequential --strict

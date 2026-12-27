@@ -51,7 +51,7 @@ def hook_result(claim: dict) -> dict:
             "fraud_flags": [s["flag"] for s in claim["signals"] if s["flag"] in CLIENT_FLAGS]}
 
 
-FIXTURE_SETS = {"claims", "change_request_cases", "blind_cases", "blind_cases_2", "blind_cases_3", "blind_cases_4", "blind_cases_5"}
+FIXTURE_SETS = {"latency_cases", "claims", "change_request_cases", "blind_cases", "blind_cases_2", "blind_cases_3", "blind_cases_4", "blind_cases_5"}
 DATA = Path(__file__).resolve().parents[2] / "data"
 
 
@@ -63,6 +63,19 @@ async def fixture(name: str, claim: str, file: str):
     if name not in FIXTURE_SETS or DATA not in path.parents or not path.is_file():
         raise HTTPException(404, "Not found")
     return FileResponse(path)
+
+
+@router.get("/claims/{run_id}/timing")
+async def timing(run_id: str):
+    """Stage times for the evaluator's latency report. Separate from the fixed status contract; only while the hook is on."""
+    _enabled()
+    c = await db.claims.find_one({"_id": run_id, "source": "hook"}, {"received_at": 1, "ready_at": 1, "timing": 1, "status": 1, "progress": 1, "usage": 1})
+    if not c:
+        raise HTTPException(404, "Not found")
+    total = (c["ready_at"] - c["received_at"]).total_seconds() if c.get("ready_at") else None
+    work = (c.get("timing") or {}).get("total")
+    return {"status": c["status"], "pages": (c.get("progress") or {}).get("total"), "stage_ms": c.get("timing"), "estimated_cost_inr": (c.get("usage") or {}).get("cost_inr"),
+            "received_to_ready_s": total, "queue_wait_s": round(total - work / 1000, 2) if total is not None and work is not None else None}
 
 
 @router.get("/claims/{run_id}")

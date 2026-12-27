@@ -3,6 +3,8 @@
 ## Health
 - `GET /api/health`: the process is up and MongoDB answers. Used by Docker and the load balancer.
 - `GET /api/health/ready`: reports queued and processing claims, the age of the oldest queued claim, failures in the last day, workers alive (each process reports every 15 s), core outbox states, whether AI calls are paused, and core call, retry and renewal counts. It returns **503 when claims are waiting and no worker is alive**.
+- An empty queue with no workers still counts as "ok" for the API. `can_process_new_claims` says whether a new claim would be picked up. Use `?require_workers=true` (Docker CI does) to get 503 when no worker is alive.
+- `GET /api/version` shows the running commit. It comes from `BUILD_COMMIT` (set by `docker compose build` from CI) or from `git rev-parse HEAD` in a checkout, with `uncommitted_backend_changes`.
 
 ## When something goes wrong
 | Symptom | Cause | What to do |
