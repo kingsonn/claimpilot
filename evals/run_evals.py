@@ -15,8 +15,7 @@ from offline import ROOT, load_pages, rules, run
 FIELDS = ["patient_name", "admission_date", "discharge_date", "diagnosis", "total_billed"]
 
 
-def norm(v) -> str:
-    return re.sub(r"[^a-z0-9.]", "", str(int(v) if isinstance(v, float) and v == int(v) else v).lower())
+from comparison import same
 
 
 def field_scores(rows: list[tuple[dict, dict]]) -> dict:
@@ -29,7 +28,7 @@ def field_scores(rows: list[tuple[dict, dict]]) -> dict:
             value = f.get("inferred") or f["value"]
             if value is None:
                 fn += 1
-            elif norm(value) == norm(want[name]):
+            elif same(value, want[name]):
                 tp += 1
             else:
                 fp, fn = fp + 1, fn + 1

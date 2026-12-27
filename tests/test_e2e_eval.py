@@ -89,3 +89,24 @@ def test_strict_fails_a_wrong_server(monkeypatch, one_case, answer, url):
 def test_unfinished_claim_fails_strict(monkeypatch, one_case):
     monkeypatch.setattr(e2e_hook.httpx, "Client", fake_server({"status": "processing"}))
     assert e2e_hook.main(["--base", BASE, "--strict", "--timeout", "0", "--tag", "unit"]) == 1
+
+
+@pytest.mark.parametrize("a,b,want", [
+    ("राहुल शर्मा", "सीमा देवी", False), ("राहुल शर्मा", "राहुल शर्मा", True),
+    ("बुखार", "बुखार", True), ("ताप", "तापमान", False), ("राम Rao", "राम-RAO", True),
+    ("राम", "रम", False), (None, "None", False), (None, "", True), ("?", "!", False),
+    ("A. Rao", "a rao", True), ("₹1,23,456.00", 123456, True), ("-10", 10, False)])
+def test_unicode_fields(a, b, want):
+    assert e2e_hook.same(a, b) == want
+
+
+def test_timing_only_and_failures():
+    rows = [{"scored": False, "status": "ready", "schema_errors": [], "total_s": t, "ok": True}
+            for t in [21.8, 27.9, 40.2]]
+    report = e2e_hook.summarise(rows, {})
+    assert report["finished"] == report["schema_valid"] == 3
+    assert report["problems"] == report["fully_right"] == report["scored"] == 0
+    assert report["payable_exact"] is None and report["latency_s"]["p50"] == 27.9
+    rows.extend([{"error": "did not finish in time"}, {"error": "processing failed"}])
+    report = e2e_hook.summarise(rows, {})
+    assert report["problems"] == 2 and report["failed"] == report["timed_out"] == 1
