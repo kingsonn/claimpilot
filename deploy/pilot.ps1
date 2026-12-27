@@ -6,7 +6,7 @@ param([Parameter(Mandatory)][string]$Subscription,
 $ErrorActionPreference = 'Stop'
 $group = 'rg-claimpilot'
 $region = 'centralindia'
-$size = 'Standard_D2as_v7'
+$size = 'Standard_D2s_v4'
 $zone = '1'
 function Invoke-PilotAzure {
     & az @args --subscription $Subscription --only-show-errors
@@ -34,5 +34,5 @@ Invoke-PilotAzure network nsg rule create -g $group --nsg-name cp-firewall -n We
 Invoke-PilotAzure network vnet create @common -n cp-net --address-prefixes 10.87.0.0/16 --subnet-name app --subnet-prefixes 10.87.1.0/24
 Invoke-PilotAzure network public-ip create @common -n cp-ip --sku Standard --zone $zone --allocation-method Static --dns-name $DnsLabel
 Invoke-PilotAzure network nic create @common -n cp-nic --vnet-name cp-net --subnet app --network-security-group cp-firewall --public-ip-address cp-ip
-Invoke-PilotAzure vm create @common -n cp-pilot --nics cp-nic --size $size --zone $zone --disk-controller-type NVMe --image Canonical:ubuntu-24_04-lts:server:latest --admin-username cpops --authentication-type ssh --ssh-key-values $PublicKey --storage-sku StandardSSD_LRS --os-disk-size-gb 32 --data-disk-sizes-gb 128
+Invoke-PilotAzure vm create @common -n cp-pilot --nics cp-nic --size $size --zone $zone --disk-controller-type SCSI --image Canonical:ubuntu-24_04-lts:server:latest --admin-username cpops --authentication-type ssh --ssh-key-values $PublicKey --storage-sku StandardSSD_LRS --os-disk-size-gb 32 --data-disk-sizes-gb 128
 Invoke-PilotAzure network public-ip show -g $group -n cp-ip --query dnsSettings.fqdn -o tsv

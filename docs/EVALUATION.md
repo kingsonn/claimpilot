@@ -1,5 +1,19 @@
 # Evaluation
 
+## Public Azure verification on 27 December 2026
+
+[Deployed source and synthetic datasets](https://github.com/kingsonn/claimpilot/tree/2a29347cfed5192c087289d3f358bbc393f50ff2) · [Public pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com). The tests used real Azure inference and the public HTTPS hook on a D2s v4 VM, with a separate database and two job slots inside the verification API. The pilot uses two dedicated worker containers. The demo import overlapped the concurrent tests. These timings include polling and queue delays and do not predict sustained production throughput.
+
+| Public run | Completed | Exact cases | Schema valid | Ack median (s) | Completion p50 / p95 / max (s) | Queue median (s) | Estimated AI INR |
+|---|---|---|---|---|---|---|---|
+| [M7](../evals/reports/e2e_hook_change_concurrent_pilot27.json) | 16/16 | 16 | 16 | 0.06 | 198.7 / 364.3 / 385.6 | 155.145 | 11.635 |
+| [Gold](../evals/reports/e2e_hook_gold_concurrent_pilot27.json) | 20/20 | 20 | 20 | 0.07 | 261.2 / 400.3 / 400.4 | 228.65 | 38.182 |
+| [Sequential timing](../evals/reports/e2e_hook_latency_sequential_pilot27.json) | 3/3 | unscored | 3 | 0.04 | 51.7 / 106.5 / 106.5 | 0 | 22.648 |
+
+Zero failures or timeouts. Both scored sets reached 100% exact payable, decision and type accuracy, ₹0 MAE and fraud precision and recall of 1.0. All 180 required fields matched, giving micro F1 of 1.0 under one prediction per field. No false approvals among 27 expected non-approvals. Query rates were 12.5% M7 and 10% gold. The 10, 20 and 40 page documents took 30.5, 51.7 and 106.5 seconds. Median page reading took 44.334 s on M7 and 32.4665 s on gold. Linked reports include per-stage times. Total estimated inference was ₹72.465 for these 39 runs. Known synthetic cases cannot establish unseen accuracy.
+
+Before these batches, CR-02 followed by CR-15 correctly detected a duplicate across a verification container restart. A separate workbench upload returned ₹35,000 with network off and ₹40,000 with network on. The audit chain, protected image, clause texts, login, logout, chat response and rejection of an override without a reason were checked through the API. Automated cases never entered the persistent pilot’s duplicate history.
+
 ## Independent local run on 27 December 2026
 
 The original ce12999 baseline passed 417 CI tests. The independent branch passed 504 with MongoDB, followed by focused reruns for hook privacy and lease timing. The cached gold and change set each had exact payable, decision and type accuracy of 100%, MAE ₹0, field F1 1.0. The 76-case gate reported zero unexplained changes and no early M7 clauses. The structured holdout passed 44/44. Fraud passed 32/32 with precision and recall 1.0.

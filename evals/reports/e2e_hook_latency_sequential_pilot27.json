@@ -1,0 +1,164 @@
+{
+ "mode": "D: public hook end to end, sequential",
+ "base": "https://claimpilot-starr-in.centralindia.cloudapp.azure.com",
+ "set": "latency",
+ "ran": "2026-12-27T15:46:50.927881+00:00",
+ "evaluator_commit": "2a29347",
+ "app_version": {
+  "commit": "2a29347cfed5192c087289d3f358bbc393f50ff2",
+  "uncommitted_backend_changes": null,
+  "source": "BUILD_COMMIT",
+  "rules_versions": [
+   "2026.1",
+   "2027.1"
+  ]
+ },
+ "strict": true,
+ "claims": 3,
+ "submitted": 3,
+ "queued": 0,
+ "finished": 3,
+ "not_finished_or_failed": 0,
+ "failed": 0,
+ "timed_out": 0,
+ "scored": 0,
+ "timing_only": 3,
+ "schema_valid": 3,
+ "fully_right": 0,
+ "schema_ok": 1.0,
+ "payable_exact": null,
+ "decision_accuracy": null,
+ "claim_type_accuracy": null,
+ "fraud_flags_exact": null,
+ "fields_all_right": null,
+ "field_accuracy": null,
+ "payable_mean_error_inr": null,
+ "payable_max_error_inr": null,
+ "fraud_precision": null,
+ "fraud_recall": null,
+ "query_rate": null,
+ "wrong_payment_recommendations": 0,
+ "latency_s": {
+  "p50": 51.7,
+  "p95": 106.5,
+  "max": 106.5
+ },
+ "problems": 0,
+ "stage_ms_median": {
+  "clause_reading": 2,
+  "core_policy": 0,
+  "download_parallel": 83,
+  "open_files": 1449,
+  "policy_fetch_parallel": 9,
+  "read_pages": 48803,
+  "rules_and_fraud": 30,
+  "second_look": 22,
+  "total": 51102
+ },
+ "queue_wait_s_median": 0.0,
+ "ack_s_median": 0.04,
+ "cases": [
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-10",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.13,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 30.5,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 10,
+    "stage_ms": {
+     "open_files": 944,
+     "policy_fetch_parallel": 5,
+     "read_pages": 28002,
+     "core_policy": 0,
+     "second_look": 13,
+     "clause_reading": 2,
+     "rules_and_fraud": 30,
+     "download_parallel": 60,
+     "total": 28991
+    },
+    "estimated_cost_inr": 3.758,
+    "received_to_ready_s": 29.0,
+    "queue_wait_s": 0.0
+   }
+  },
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-20",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.03,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 51.7,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 20,
+    "stage_ms": {
+     "open_files": 1449,
+     "policy_fetch_parallel": 9,
+     "read_pages": 48803,
+     "core_policy": 0,
+     "second_look": 22,
+     "clause_reading": 798,
+     "rules_and_fraud": 30,
+     "download_parallel": 83,
+     "total": 51102
+    },
+    "estimated_cost_inr": 6.291,
+    "received_to_ready_s": 51.11,
+    "queue_wait_s": 0.0
+   }
+  },
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-40",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.04,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 106.5,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 40,
+    "stage_ms": {
+     "open_files": 2889,
+     "policy_fetch_parallel": 17,
+     "read_pages": 103076,
+     "core_policy": 0,
+     "second_look": 43,
+     "clause_reading": 2,
+     "rules_and_fraud": 55,
+     "download_parallel": 162,
+     "total": 106065
+    },
+    "estimated_cost_inr": 12.599,
+    "received_to_ready_s": 106.073,
+    "queue_wait_s": 0.0
+   }
+  }
+ ]
+}

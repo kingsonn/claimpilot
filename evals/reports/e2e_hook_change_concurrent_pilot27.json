@@ -1,0 +1,1160 @@
+{
+ "mode": "D: public hook end to end, concurrent",
+ "base": "https://claimpilot-starr-in.centralindia.cloudapp.azure.com",
+ "set": "change",
+ "ran": "2026-12-27T15:36:53.340646+00:00",
+ "evaluator_commit": "2a29347",
+ "app_version": {
+  "commit": "2a29347cfed5192c087289d3f358bbc393f50ff2",
+  "uncommitted_backend_changes": null,
+  "source": "BUILD_COMMIT",
+  "rules_versions": [
+   "2026.1",
+   "2027.1"
+  ]
+ },
+ "strict": true,
+ "claims": 16,
+ "submitted": 16,
+ "queued": 14,
+ "finished": 16,
+ "not_finished_or_failed": 0,
+ "failed": 0,
+ "timed_out": 0,
+ "scored": 16,
+ "timing_only": 0,
+ "schema_valid": 16,
+ "fully_right": 16,
+ "schema_ok": 1.0,
+ "payable_exact": 1.0,
+ "decision_accuracy": 1.0,
+ "claim_type_accuracy": 1.0,
+ "fraud_flags_exact": 1.0,
+ "fields_all_right": 1.0,
+ "field_accuracy": 1.0,
+ "payable_mean_error_inr": 0,
+ "payable_max_error_inr": 0,
+ "fraud_precision": 1.0,
+ "fraud_recall": 1.0,
+ "query_rate": 0.125,
+ "wrong_payment_recommendations": 0,
+ "latency_s": {
+  "p50": 198.7,
+  "p95": 364.3,
+  "max": 385.6
+ },
+ "problems": 0,
+ "stage_ms_median": {
+  "clause_reading": 862.5,
+  "core_policy": 0.0,
+  "download_parallel": 478.0,
+  "open_files": 758.5,
+  "policy_fetch_parallel": 2887.0,
+  "read_pages": 44334.0,
+  "rules_and_fraud": 62.5,
+  "second_look": 13.0,
+  "total": 45764.0
+ },
+ "queue_wait_s_median": 155.14499999999998,
+ "ack_s_median": 0.06,
+ "cases": [
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-01",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.17,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "approve",
+    "payable_amount": 37000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 37000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 35.9,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 818,
+     "policy_fetch_parallel": 4501,
+     "read_pages": 33904,
+     "core_policy": 0,
+     "second_look": 22,
+     "clause_reading": 9,
+     "rules_and_fraud": 121,
+     "download_parallel": 435,
+     "total": 34874
+    },
+    "estimated_cost_inr": 0.411,
+    "received_to_ready_s": 34.897,
+    "queue_wait_s": 0.02
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-02",
+   "states": [
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.16,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 14000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 14000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 54.1,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 738,
+     "policy_fetch_parallel": 6,
+     "read_pages": 50399,
+     "core_policy": 0,
+     "second_look": 6,
+     "clause_reading": 1413,
+     "rules_and_fraud": 36,
+     "download_parallel": 374,
+     "total": 52592
+    },
+    "estimated_cost_inr": 0.677,
+    "received_to_ready_s": 52.666,
+    "queue_wait_s": 0.07
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-03",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.37,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 27200,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 27200,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 79.3,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 1026,
+     "policy_fetch_parallel": 4781,
+     "read_pages": 41196,
+     "core_policy": 0,
+     "second_look": 12,
+     "clause_reading": 759,
+     "rules_and_fraud": 84,
+     "download_parallel": 521,
+     "total": 43077
+    },
+    "estimated_cost_inr": 0.597,
+    "received_to_ready_s": 77.493,
+    "queue_wait_s": 34.41
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-04",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.27,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 35000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 93.2,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 733,
+     "policy_fetch_parallel": 13,
+     "read_pages": 37083,
+     "core_policy": 0,
+     "second_look": 17,
+     "clause_reading": 831,
+     "rules_and_fraud": 117,
+     "download_parallel": 552,
+     "total": 38781
+    },
+    "estimated_cost_inr": 0.597,
+    "received_to_ready_s": 90.863,
+    "queue_wait_s": 52.08
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-05",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.1,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 32200,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 32200,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 121.3,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 892,
+     "policy_fetch_parallel": 5785,
+     "read_pages": 41658,
+     "core_policy": 0,
+     "second_look": 16,
+     "clause_reading": 879,
+     "rules_and_fraud": 56,
+     "download_parallel": 646,
+     "total": 43501
+    },
+    "estimated_cost_inr": 0.606,
+    "received_to_ready_s": 120.691,
+    "queue_wait_s": 77.18
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-06",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.07,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 45000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 45000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 138.7,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 548,
+     "policy_fetch_parallel": 2564,
+     "read_pages": 46219,
+     "core_policy": 0,
+     "second_look": 7,
+     "clause_reading": 4,
+     "rules_and_fraud": 46,
+     "download_parallel": 361,
+     "total": 46824
+    },
+    "estimated_cost_inr": 0.401,
+    "received_to_ready_s": 137.49,
+    "queue_wait_s": 90.65
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-07",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.08,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 29750,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 29750,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 176.9,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 824,
+     "policy_fetch_parallel": 2132,
+     "read_pages": 51612,
+     "core_policy": 0,
+     "second_look": 2,
+     "clause_reading": 2,
+     "rules_and_fraud": 60,
+     "download_parallel": 502,
+     "total": 52500
+    },
+    "estimated_cost_inr": 0.397,
+    "received_to_ready_s": 173.019,
+    "queue_wait_s": 120.51
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-08",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.05,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 24000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 183.6,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 496,
+     "policy_fetch_parallel": 5497,
+     "read_pages": 44218,
+     "core_policy": 0,
+     "second_look": 15,
+     "clause_reading": 830,
+     "rules_and_fraud": 110,
+     "download_parallel": 263,
+     "total": 45669
+    },
+    "estimated_cost_inr": 0.6,
+    "received_to_ready_s": 183.043,
+    "queue_wait_s": 137.37
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-09",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.04,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 21000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 21000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 213.8,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 724,
+     "policy_fetch_parallel": 3,
+     "read_pages": 37829,
+     "core_policy": 0,
+     "second_look": 19,
+     "clause_reading": 901,
+     "rules_and_fraud": 132,
+     "download_parallel": 369,
+     "total": 39605
+    },
+    "estimated_cost_inr": 0.6,
+    "received_to_ready_s": 212.533,
+    "queue_wait_s": 172.92
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-10",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.04,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "approve",
+    "payable_amount": 48000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 48000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 230.5,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 480,
+     "policy_fetch_parallel": 3860,
+     "read_pages": 44450,
+     "core_policy": 0,
+     "second_look": 15,
+     "clause_reading": 859,
+     "rules_and_fraud": 55,
+     "download_parallel": 314,
+     "total": 45859
+    },
+    "estimated_cost_inr": 0.611,
+    "received_to_ready_s": 228.849,
+    "queue_wait_s": 182.98
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-11",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.05,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "approve",
+    "payable_amount": 22000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "approve",
+    "payable_amount": 22000,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 272.9,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 962,
+     "policy_fetch_parallel": 5759,
+     "read_pages": 56716,
+     "core_policy": 0,
+     "second_look": 11,
+     "clause_reading": 866,
+     "rules_and_fraud": 113,
+     "download_parallel": 513,
+     "total": 58668
+    },
+    "estimated_cost_inr": 1.453,
+    "received_to_ready_s": 271.177,
+    "queue_wait_s": 212.49
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-12",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.06,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 17000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 17000,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 285.7,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 3347,
+     "policy_fetch_parallel": 3210,
+     "read_pages": 51044,
+     "core_policy": 0,
+     "second_look": 14,
+     "clause_reading": 1196,
+     "rules_and_fraud": 65,
+     "download_parallel": 3166,
+     "total": 55666
+    },
+    "estimated_cost_inr": 1.52,
+    "received_to_ready_s": 284.423,
+    "queue_wait_s": 228.75
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-13",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.06,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "partial",
+    "payable_amount": 12400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "partial",
+    "payable_amount": 12400,
+    "claim_type": "inpatient",
+    "fraud_flags": []
+   },
+   "total_s": 314.7,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 1142,
+     "policy_fetch_parallel": 9,
+     "read_pages": 38437,
+     "core_policy": 0,
+     "second_look": 8,
+     "clause_reading": 879,
+     "rules_and_fraud": 97,
+     "download_parallel": 760,
+     "total": 40563
+    },
+    "estimated_cost_inr": 0.603,
+    "received_to_ready_s": 311.667,
+    "queue_wait_s": 271.1
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-14",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.06,
+   "want_flags": [],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "want": {
+    "decision": "reject",
+    "payable_amount": 0,
+    "claim_type": "daycare",
+    "fraud_flags": []
+   },
+   "total_s": 327.2,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 706,
+     "policy_fetch_parallel": 5416,
+     "read_pages": 40504,
+     "core_policy": 0,
+     "second_look": 3,
+     "clause_reading": 2,
+     "rules_and_fraud": 38,
+     "download_parallel": 467,
+     "total": 41253
+    },
+    "estimated_cost_inr": 0.396,
+    "received_to_ready_s": 325.581,
+    "queue_wait_s": 284.31
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-15",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.06,
+   "want_flags": [
+    "duplicate_bill"
+   ],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "query",
+    "payable_amount": 14000,
+    "claim_type": "daycare",
+    "fraud_flags": [
+     "duplicate_bill"
+    ]
+   },
+   "want": {
+    "decision": "query",
+    "payable_amount": 14000,
+    "claim_type": "daycare",
+    "fraud_flags": [
+     "duplicate_bill"
+    ]
+   },
+   "total_s": 364.3,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 779,
+     "policy_fetch_parallel": 9,
+     "read_pages": 49563,
+     "core_policy": 0,
+     "second_look": 9,
+     "clause_reading": 1243,
+     "rules_and_fraud": 45,
+     "download_parallel": 489,
+     "total": 51639
+    },
+    "estimated_cost_inr": 0.676,
+    "received_to_ready_s": 363.213,
+    "queue_wait_s": 311.56
+   }
+  },
+  {
+   "scored": true,
+   "expected_fields": [
+    "admission_date",
+    "diagnosis",
+    "discharge_date",
+    "patient_name",
+    "total_billed"
+   ],
+   "claim_id": "CR-16",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.04,
+   "want_flags": [
+    "total_mismatch"
+   ],
+   "schema_errors": [],
+   "parts": {
+    "schema": true,
+    "payable": true,
+    "decision": true,
+    "claim_type": true,
+    "fraud_flags": true,
+    "fields": true
+   },
+   "fields_right": {
+    "total_billed": true,
+    "admission_date": true,
+    "patient_name": true,
+    "diagnosis": true,
+    "discharge_date": true
+   },
+   "ok": true,
+   "payable_error": 0,
+   "got": {
+    "decision": "query",
+    "payable_amount": 18900,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "total_mismatch"
+    ]
+   },
+   "want": {
+    "decision": "query",
+    "payable_amount": 18900,
+    "claim_type": "inpatient",
+    "fraud_flags": [
+     "total_mismatch"
+    ]
+   },
+   "total_s": 385.6,
+   "timing": {
+    "status": "ready",
+    "pages": 3,
+    "stage_ms": {
+     "open_files": 522,
+     "policy_fetch_parallel": 4,
+     "read_pages": 50534,
+     "core_policy": 0,
+     "second_look": 6965,
+     "clause_reading": 921,
+     "rules_and_fraud": 29,
+     "download_parallel": 166,
+     "total": 58971
+    },
+    "estimated_cost_inr": 1.49,
+    "received_to_ready_s": 384.439,
+    "queue_wait_s": 325.46
+   }
+  }
+ ]
+}
