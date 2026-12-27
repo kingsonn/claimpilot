@@ -2,7 +2,7 @@
 
 Reads a health insurance claim file, works out what the policy pays, points out what looks wrong, and leaves the decision to a claims officer.
 
-[Open the Azure pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com) · [Evaluator guide](docs/EVALUATOR.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Measured results](docs/EVALUATION.md) · [Design decisions](docs/REPORT.md)
+[Open the Azure pilot](https://claimpilot-starr-in.centralindia.cloudapp.azure.com) · [Evaluator guide](docs/EVALUATOR.md) · [Walkthrough](docs/WALKTHROUGH.md) · [Measured results](docs/EVALUATION.md) · [Architecture](ARCHITECTURE.md) · [AI usage log](AI_USAGE.md)
 
 **Try the change request first.** Compare CR-08 and CR-09 across midnight on the policy cutoff, then open CR-04. A ₹50,000 eligible bill receives 20% age co-pay plus 15% outside-network co-pay. The 30% combined cap leaves ₹35,000 payable. The officer can trace the deductions to individual lines and policy clauses.
 
@@ -13,7 +13,36 @@ Reads a health insurance claim file, works out what the policy pays, points out 
 | Rule change safety | 76 historical outputs checked, no unexplained changes or early M7 clauses |
 | Recovery | 76 claims, 334 pages, 668 stored files and 152 audit entries matched after restore |
 
-Automated clients need no login. Submit synthetic documents only. Human reviewers use a privately provisioned officer account. The scores above measure known cases. [First attempts and remaining gaps](docs/EVALUATION.md) show where the system struggled.
+The scores measure known synthetic cases. [First attempts and remaining gaps](docs/EVALUATION.md) show where the system struggled.
+
+## Test logins
+
+| Reviewer | Access | How to start |
+|---|---|---|
+| Automated evaluator | No account, cookie or API key | Send synthetic documents to `POST /api/eval/claims`, then GET the returned `status_url`. [Request and response](docs/EVALUATOR.md) |
+| Manual evaluator | Claims officer · `test@gmail.com` | [Sign in](https://claimpilot-starr-in.centralindia.cloudapp.azure.com/sign-in) with the password obtained privately from the submitter. Open the queue and search for CR-04. |
+| Administrator | Private operator access only | On a fresh installation, use the interactive bootstrap in [Setup](#run-it). |
+
+Verified in a fresh Chrome session on 27 December 2026. The officer could open the queue, could not access the admin user list, and lost access on logout. This is a shared synthetic pilot. Inspect records without submitting decisions or changing evidence. Test writes on a separate installation. No password belongs in this repository.
+
+## Feature status
+
+| Area | Status | Evidence or limit |
+|---|---|---|
+| M1 · discovery and rollout | Documented | [Five-officer plan](docs/DISCOVERY.md) and [data model and trade-offs](ARCHITECTURE.md). Full-volume capacity remains projected. |
+| M2 · ingestion | Live | Queued multi-file extraction with retries and page checkpoints. Two fresh document layouts passed. |
+| M3 · adjudication | Live | Deterministic line calculations with checked policy citations. [Approval threshold rationale](docs/RULE_ASSUMPTIONS.md) |
+| M4 · fraud | Live | All four public signals. Sequential duplicate pair and 32 structured checks passed. |
+| M5 · workbench | Live | Officer queue, evidence and overrides. Login and role boundaries tested in Chrome. |
+| M6 · core | Sandbox verified | SOAP sessions, retries, outbox and reconciliation. No production insurer connection. |
+| M7 · 2027 rules | Live | 16/16 cases passed. Admission date selects the policy version. [Changelog](CHANGELOG.md) |
+| Additional features | Available | Audit chain, claim chat, Hindi letters, handwriting scoring and Docker Compose. Genuine pen-written Hindi accuracy remains unmeasured. |
+
+## AI usage log
+
+[Development and runtime AI log](AI_USAGE.md) records what AI helped build, which models read claims, what stays deterministic, how outputs were verified and how inference cost was estimated. [Per-case timing and usage](docs/EVALUATION.md) are available for the public evaluation.
+
+## Architecture at a glance
 
 ```
  files (upload, batch folder, hook links)
@@ -29,18 +58,6 @@ Automated clients need no login. Submit synthetic documents only. Human reviewer
 ```
 
 **Latest evidence (27 Dec 2026, [docs/EVALUATION.md](docs/EVALUATION.md)):** through the public test hook with every page read again by Azure, **36 of 36** claims fully right (gold 20 and change requests 16): payable, decision, claim type and fraud flags, with 0 schema violations. Against the frozen baseline, 0 of 76 historical results changed. Hand-worked rules holdout: 44 of 44 on its first run. Labelled fraud and look-alike cases: 32 of 32, with 0 false positives.
-
-| Mandatory item | Where |
-|---|---|
-| M1 discovery, pilot, rollout | [DISCOVERY.md](docs/DISCOVERY.md), [ROLLOUT.md](docs/ROLLOUT.md), [SECURITY.md](docs/SECURITY.md) |
-| M2 extraction | `pages.py`, `extract.py`, `assemble.py`, `fallback.py` |
-| M3 adjudication | `rules.py`, [RULE_ASSUMPTIONS.md](docs/RULE_ASSUMPTIONS.md) |
-| M4 fraud | `fraud.py`, `evals/fraud_cases.py` |
-| M5 workbench | `frontend/`, fast lane, briefing, scorecard |
-| M6 core adapter | `soap_core.py`, outbox in `pipeline.py`, [RUNBOOK.md](docs/RUNBOOK.md) |
-| M7 change request | [CHANGELOG.md](CHANGELOG.md), `Ruleset("2027.1")`, `evals/gates.py` |
-| Evals and engineering | [EVALUATION.md](docs/EVALUATION.md), [TEST_MATRIX.md](docs/TEST_MATRIX.md), `.github/workflows/ci.yml`, `Makefile` |
-| Bonus | Hindi decision letters, handwriting scoring, grounded chat and a verified Docker Compose installation. Genuine pen-written Hindi accuracy remains unmeasured. |
 
 Demo script: [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md).
 
@@ -94,7 +111,9 @@ The table above is the easy test. These are harder, use the live models, and fou
 
 ## Run it
 
-Use a clean checkout. Copy deploy/env.example to .env once, then set ADMIN_EMAIL, Azure inference settings and the sandbox SOAP settings. Never put provisioning credentials in this file. With a filled runtime file, run from the repository root.
+### Setup and .env.example
+
+Use a clean checkout. Copy [`.env.example`](.env.example) to `.env` once in the repository root (the [Compose template](deploy/env.example) has the same values), then set ADMIN_EMAIL, Azure inference settings and the sandbox SOAP settings. Never put provisioning credentials in this file. With a filled runtime file, run from the repository root.
 
 ~~~sh
 docker compose -p claimpilot27 up -d --build
@@ -108,7 +127,13 @@ The seed imports 60 client files and 16 M7 cases into demo-pack and demo-change.
 
 For an isolated regression run copy the runtime settings into another clean checkout with a distinct Compose project, DB_NAME and host port. Enable EVAL_HOOK_ENABLED and set PUBLIC_BASE_URL to that installation. POST /api/eval/claims returns a status_url. Poll it until ready or failed. Use public synthetic links, including --files-base when testing on localhost. The downloader blocks private network destinations. Keep sequential duplicates in the same database. See [evaluation details](docs/EVALUATION.md).
 
+### Run tests outside Compose
+
+Use Python 3.11 and Docker. The host test process needs its own MongoDB connection. Compose normally supplies that connection inside the container network. Run the following in a POSIX shell using a disposable test database.
+
 ~~~sh
+docker run -d --rm --name claimpilot-test-mongo -p 127.0.0.1:27197:27017 mongo:7
+export MONGO_URL=mongodb://127.0.0.1:27197 DB_NAME=ci WORKER_CONCURRENCY=1 PYTHONUTF8=1
 python -m pip install -r deploy/requirements.txt pytest
 python -m pytest -q
 python evals/run_evals.py --check
@@ -116,6 +141,12 @@ python evals/gates.py
 python evals/replay_blind.py
 python evals/holdout_rules.py --check
 python evals/fraud_cases.py --check
+docker stop claimpilot-test-mongo
+~~~
+
+For the optional paid HTTP evaluation, use a separate test deployment.
+
+~~~sh
 python evals/e2e_hook.py --base https://YOUR-ISOLATED-HOST --set gold --sequential --strict
 ~~~
 

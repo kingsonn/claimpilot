@@ -100,3 +100,4 @@ frontend/node_modules/.cache/default-development/3.pack
 *.archive.gz
 *.pfx
 *.p12
+!/.env.example
