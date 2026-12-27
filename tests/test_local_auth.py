@@ -54,7 +54,9 @@ async def exercise():
         r = await a.post("/api/eval/claims", json=hook)
         assert set(r.json()) == {"status_url"}
         assert (await store.db.claims.find_one({"scope": "hook"}))["network"] is False
-        assert not (await store.db.claims.find_one({"scope": "pack"}))["superseded"]
+        demo = await store.db.claims.find_one({"scope": "pack"})
+        assert not demo["superseded"]
+        assert (await a.get("/api/eval/claims/" + demo["_id"])).status_code == 404
         a.headers["X-ClaimPilot"] = b.headers["X-ClaimPilot"] = "1"
         assert (await a.post("/api/auth/login", json={**admin, "password": "wrong"})).status_code == 401
         r = await a.post("/api/auth/login", json=admin)

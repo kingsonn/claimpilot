@@ -81,7 +81,7 @@ async def timing(run_id: str):
 @router.get("/claims/{run_id}")
 async def status(run_id: str):
     _enabled()
-    claim = await db.claims.find_one({"_id": run_id})
+    claim = await db.claims.find_one({"_id": run_id, "source": "hook"})
     if not claim:
         raise HTTPException(404, "Not found")
     if claim["status"] != "ready":
