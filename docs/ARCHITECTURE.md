@@ -1,5 +1,7 @@
 # Architecture
 
+See the [data model, trade-offs and interface names](../ARCHITECTURE.md) for the submission overview.
+
 ```mermaid
 flowchart LR
   U[Officer upload] --> Q
