@@ -49,10 +49,10 @@ Officers: two senior, two mid-level, one new joiner, so we learn if it helps or 
 | Pages sent to the AI | Azure OpenAI, **South India, regional Standard** deployments `claims-vision-in` and `claims-gpt4o-in` | In place |
 | Page reading by position | On our own server, no outside call | In place |
 | Documents, results, audit log | One MongoDB, on the insurer's servers or Indian cloud | In place with the Docker install |
-| Officer names and emails for sign-in | Clerk, outside India. No claim data goes there | Replace with Starr's own sign-in for production |
+| Officer sign-in | Local MongoDB accounts and session hashes | Restrict the deployment to India |
 
 What to know:
 - Newer models such as GPT-6 Luna can be ordered from South India, but only with processing across Asia Pacific or worldwide. That breaks the rule above, so we use them only on made-up claims.
 - The Azure account already had "Global" deployments. Their resource is in South India, but Microsoft may process Global requests in any country. We did **not** use them, and created two regional ones instead.
-- The hosted demo runs on Emergent, and we have not confirmed that its servers are in India. It holds only synthetic claims. Real claims should run on the Docker install inside Starr's network or an Indian cloud region.
+- The local demo uses synthetic claims only. Verify hosting, backup and log locations before using insurer data.
 - Before go-live: ask Microsoft to switch off human review of prompts for this resource, sign the data processing terms, and agree how long documents are kept. India's DPDP Act and IRDAI's outsourcing rules should be checked by Starr's legal team.

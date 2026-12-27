@@ -36,3 +36,26 @@
 | Storage | About 200 KB per page image plus the original file, about 0.4 TB a month | estimate |
 
 The model quota (tokens per minute) has to be ordered for the peak. Measure tokens per page in week 1 of the pilot before ordering.
+
+## Independent evaluation pilot
+
+Central India, rg-claimpilot, B2s v2 (2 burstable vCPU and 8 GiB), 32 GB OS disk, separate 128 GB Standard SSD and static IP. Microsoft retail estimates checked on 27 December 2026 using the [retail API](https://learn.microsoft.com/rest/api/cost-management/retail-prices/azure-retail-prices). At 730 hours, Linux compute at $0.0896/h is $65.41, E10 storage $10.56 and IPv4 $3.65. Allow $85–100/month total for the small pilot including OS disk and light backup use. Taxes, heavy traffic, disk operations and AI may add cost. Recheck regional SKU restrictions, quota and prices before creating anything. Two workers share the VM with Mongo and the API. Burstable CPU can throttle sustained OCR. This single-host topology has no failover. Separate always-on container replicas and managed persistence add operational and pricing requirements. Do not extrapolate the pilot VM to the full insurer workload.
+
+1. An owner creates the empty pilot group and enables Compute, Storage and Network providers. Run deploy/pilot.ps1 with the subscription, public RSA key path and a unique DNS label. The script checks quota and creates only the pilot network, web ingress and VM. It does not install the app or create role assignments. Only HTTP and HTTPS are open. Use an authorized private management channel. Never enable internet-wide SSH.
+2. On Ubuntu, identify the new empty data disk by LUN and size. Format only that blank disk, mount by UUID at /srv/claimpilot in fstab, create /srv/claimpilot/mongo and require the mount before Docker starts. Install Docker Engine, Compose v2, Git and Caddy. Clone https://github.com/kingsonn/claimpilot.git into /srv/claimpilot/repo and check out the exact CI-passing SHA.
+3. Install a mode 600 runtime .env through a private channel. Use DB_NAME=claimpilot_pilot, COOKIE_SECURE=true and the exact https origin for PUBLIC_BASE_URL and CORS_ORIGINS. Keep provisioning secrets off-host. Set PILOT_HOST to the Azure IP DNS name for the Caddy service and use deploy/Caddyfile. From the checkout run sh deploy/release.sh SHA DNS_NAME. Verify /api/version and readiness externally, TLS, login, worker processing, hook and sequential duplicates. Bootstrap and seed using the README commands with project claimpilot and both Compose files. Keep the evaluator open only for synthetic evaluation.
+4. For updates take a backup first, check out a tested SHA and run the same release script. For rollback select the prior compatible SHA. Never remove the named volume. For an incompatible schema restore into a separate database first.
+
+### Backups and recovery
+
+On the VM set COMPOSE_PROJECT_NAME=claimpilot and COMPOSE_FILE=docker-compose.yml:deploy/volume.yml. Schedule a daily maintenance window, stop web, API and workers after draining jobs and run the following from the repo on Linux. Secure the backup folder first. Use India-only encrypted storage for the off-host copy, retain seven daily backups, restrict access and alert on missed copies. No backups or schedules are provisioned by these instructions.
+
+~~~sh
+umask 077
+docker compose stop web api worker
+docker compose exec -T mongo mongodump --db claimpilot_pilot --gzip --archive > /srv/claimpilot/backup.archive.gz
+docker compose up -d
+docker compose exec -T mongo mongorestore --gzip --archive --nsFrom='claimpilot_pilot.*' --nsTo='claimpilot_restore_test.*' < /srv/claimpilot/backup.archive.gz
+~~~
+
+Use a fresh restore target each drill. Check claim, page and GridFS counts, open a document, verify an audit chain and invalidate restored sessions before serving traffic. Never point restored workers at the live SOAP system until outbox reconciliation. For a clean local test database use a new Compose project, port and DB_NAME. Keep earlier volumes intact.
