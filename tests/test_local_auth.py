@@ -54,6 +54,13 @@ async def exercise():
         r = await a.post("/api/eval/claims", json=hook)
         assert set(r.json()) == {"status_url"}
         assert (await store.db.claims.find_one({"scope": "hook"}))["network"] is False
+        from datetime import timedelta
+        queued = await store.db.claims.find_one({"scope": "hook"})
+        await store.db.claims.update_one({"_id": queued["_id"]}, {"$set": {
+            "started_at": queued["received_at"] + timedelta(seconds=2),
+            "ready_at": queued["received_at"] + timedelta(seconds=4), "timing.total": 5000}})
+        timing = await a.get("/api/eval/claims/" + queued["_id"] + "/timing")
+        assert timing.json()["queue_wait_s"] == 2
         demo = await store.db.claims.find_one({"scope": "pack"})
         assert not demo["superseded"]
         assert (await a.get("/api/eval/claims/" + demo["_id"])).status_code == 404

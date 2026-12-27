@@ -1,5 +1,23 @@
 # Evaluation
 
+## Independent local run on 27 December 2026
+
+The original ce12999 baseline passed 417 CI tests. The independent branch passed 504 with MongoDB, followed by focused reruns for hook privacy and lease timing. The cached gold and change set each had exact payable, decision and type accuracy of 100%, MAE ₹0, field F1 1.0. The 76-case gate reported zero unexplained changes and no early M7 clauses. The structured holdout passed 44/44. Fraud passed 32/32 with precision and recall 1.0.
+
+The following measurements used real Azure inference through localhost nginx and Docker workers. Public synthetic input URLs were pinned to ce12999. They used an unlabelled development image before the final hook status isolation and queue reporting fixes. The demo import and local tests overlapped the concurrent runs. Do not use these times as single-claim or public service benchmarks.
+
+| Local run | Completed / submitted | Fully right | Schema valid | p50 / p95 / max seconds | Median wait seconds | Estimated AI INR |
+|---|---|---|---|---|---|---|
+| [Gold concurrent](../evals/reports/e2e_hook_gold_concurrent_local27.json) | 20/20 | 20 | 20 | 126.8 / 231.2 / 237.2 | 82.155 | 35.848 |
+| [M7 concurrent](../evals/reports/e2e_hook_change_concurrent_local27.json) | 16/16 | 16 | 16 | 117.05 / 199.8 / 208.8 | 64.08 | 11.632 |
+| [10, 20, 40 pages sequential](../evals/reports/e2e_hook_latency_sequential_local27.json) | 3/3 | unscored | 3 | 42.1 / 108.3 / 108.3 | 0.38 | 24.822 |
+
+Both scored runs had ₹0 MAE, every expected field correct, fraud precision and recall 1.0, no wrong payments, and no failures. Query rates were 10% and 12.5% respectively. The large files took 35.1, 42.1 and 108.3 seconds. Queue medians were recomputed from saved lease start and receipt timestamps after a duration subtraction produced a negative value. Retries include the time up to the latest lease. Per-stage timings are in the linked JSON. The separate historical latency report now counts 3 completions, zero scores and a 27.9 s median using the original rows.
+
+On a separate local database CR-02 completed in 16.1 seconds. After restarting the API and worker process, the same login and status still worked and CR-15 completed in 14.1 seconds with duplicate_bill. A three-file CR-04 upload returned ₹35,000, with an intact audit chain and a protected source image. Changing network to true yielded ₹40,000. An override without a reason returned 422. The SOAP sandbox independently recorded and reconciled one synthetic zero-payment query. No demo decision was submitted.
+
+## Historical evidence
+
 All numbers below were measured on 27 December 2026 on the working tree on top of commit `d4d5d2e`. The baseline is the same suites run on `d4d5d2e` before any change, stored in `evals/baseline/d4d5d2e/`. It is never overwritten.
 
 ## Modes

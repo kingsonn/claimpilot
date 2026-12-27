@@ -264,7 +264,8 @@ def main(argv=None):
     stages = [c["timing"]["stage_ms"] for c in cases if c.get("timing") and c["timing"].get("stage_ms")]
     if stages:
         report["stage_ms_median"] = {k: statistics.median(s[k] for s in stages if k in s) for k in sorted({k for s in stages for k in s})}
-        report["queue_wait_s_median"] = statistics.median([c["timing"]["queue_wait_s"] for c in cases if c.get("timing") and c["timing"].get("queue_wait_s") is not None] or [0])
+        waits = [c["timing"]["queue_wait_s"] for c in cases if c.get("timing") and c["timing"].get("queue_wait_s") is not None]
+        report["queue_wait_s_median"] = statistics.median(waits) if waits else None
         report["ack_s_median"] = statistics.median([c["ack_s"] for c in cases if c.get("ack_s") is not None] or [0])
     report["cases"] = cases
     out = ROOT / f"evals/reports/e2e_hook_{a.set}_{mode}{('_' + a.tag) if a.tag else ''}.json"

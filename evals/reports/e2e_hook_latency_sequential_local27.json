@@ -1,0 +1,168 @@
+{
+ "mode": "D: public hook end to end, sequential",
+ "base": "http://localhost:8080",
+ "set": "latency",
+ "ran": "2026-12-27T14:13:21.951066+00:00",
+ "evaluator_commit": "bc500fc",
+ "app_version": {
+  "commit": "unknown",
+  "uncommitted_backend_changes": null,
+  "source": "unknown",
+  "rules_versions": [
+   "2026.1",
+   "2027.1"
+  ]
+ },
+ "strict": true,
+ "claims": 3,
+ "submitted": 3,
+ "queued": 3,
+ "finished": 3,
+ "not_finished_or_failed": 0,
+ "failed": 0,
+ "timed_out": 0,
+ "scored": 0,
+ "timing_only": 3,
+ "schema_valid": 3,
+ "fully_right": 0,
+ "schema_ok": 1.0,
+ "payable_exact": null,
+ "decision_accuracy": null,
+ "claim_type_accuracy": null,
+ "fraud_flags_exact": null,
+ "fields_all_right": null,
+ "field_accuracy": null,
+ "payable_mean_error_inr": null,
+ "payable_max_error_inr": null,
+ "fraud_precision": null,
+ "fraud_recall": null,
+ "query_rate": null,
+ "wrong_payment_recommendations": 0,
+ "latency_s": {
+  "p50": 42.1,
+  "p95": 108.3,
+  "max": 108.3
+ },
+ "problems": 0,
+ "stage_ms_median": {
+  "clause_reading": 8,
+  "core_policy": 0,
+  "download_parallel": 3083,
+  "open_files": 4677,
+  "policy_fetch_parallel": 18,
+  "read_pages": 38438,
+  "rules_and_fraud": 36,
+  "second_look": 17,
+  "total": 42872
+ },
+ "queue_wait_s_median": 0.38,
+ "ack_s_median": 0.01,
+ "cases": [
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-10",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 2.07,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 35.1,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 10,
+    "stage_ms": {
+     "open_files": 4677,
+     "policy_fetch_parallel": 5,
+     "read_pages": 28676,
+     "core_policy": 0,
+     "second_look": 14,
+     "clause_reading": 1,
+     "rules_and_fraud": 36,
+     "download_parallel": 3811,
+     "total": 33404
+    },
+    "estimated_cost_inr": 3.753,
+    "received_to_ready_s": 32.508,
+    "queue_wait_s": 0.6
+   }
+  },
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-20",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.01,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 42.1,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 20,
+    "stage_ms": {
+     "open_files": 3152,
+     "policy_fetch_parallel": 18,
+     "read_pages": 38438,
+     "core_policy": 0,
+     "second_look": 17,
+     "clause_reading": 1229,
+     "rules_and_fraud": 36,
+     "download_parallel": 1567,
+     "total": 42872
+    },
+    "estimated_cost_inr": 7.476,
+    "received_to_ready_s": 41.792,
+    "queue_wait_s": 0.38
+   }
+  },
+  {
+   "scored": false,
+   "expected_fields": [],
+   "claim_id": "LAT-40",
+   "states": [
+    "queued",
+    "processing",
+    "ready"
+   ],
+   "error": null,
+   "ack_s": 0.01,
+   "want_flags": [],
+   "status": "ready",
+   "schema_errors": [],
+   "total_s": 108.3,
+   "ok": true,
+   "timing": {
+    "status": "ready",
+    "pages": 40,
+    "stage_ms": {
+     "open_files": 6557,
+     "policy_fetch_parallel": 27,
+     "read_pages": 105151,
+     "core_policy": 0,
+     "second_look": 34,
+     "clause_reading": 8,
+     "rules_and_fraud": 93,
+     "download_parallel": 3083,
+     "total": 111843
+    },
+    "estimated_cost_inr": 13.593,
+    "received_to_ready_s": 105.995,
+    "queue_wait_s": 0.09
+   }
+  }
+ ],
+ "queue_method": "Recomputed after run from persisted MongoDB started_at minus received_at. Local development image without a commit label."
+}
