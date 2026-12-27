@@ -443,7 +443,8 @@ async def push_due():
             waits = item.get("status_checks", 0) + 1
             stuck = waits >= 10
             await db.outbox.update_one({"_id": item["_id"]}, {"$set": {"state": "needs_check" if stuck else "sent", "core_status": live["status"], "core_reply": live, "status_checks": waits,
-                                                                      "next_at": now() + timedelta(seconds=min(15 * 2 ** waits, 1800)), "why": why}})
+                                                                      "next_at": now() + timedelta(seconds=min(15 * 2 ** waits, 1800)), "why": why},
+                                                             "$inc": {"attempts": -1}})  # a "still working" answer is not a failed try
             await _core_state(item, "needs_check" if stuck else "processing", item["reference"])
             if stuck:
                 await audit(item["claim"], item["claim_id"], "system", "core_needs_check", {**live, "why": why})

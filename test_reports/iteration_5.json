@@ -1,0 +1,23 @@
+{
+  "summary": "Production-hardening regression, backend and UI. Unit tests: 278 passed. Evals: run_evals --check (gold/change 100% after), gates 0 unexplained changes, holdout 44/44, fraud 32/32. New backend/tests/test_iter5_hardening.py 13/13: health/ready shape and no claim data; 401 without a token on /api/claims, /api/audit and /api/settings/approval; fixture CLM001 PDF 200; traversal, a set outside the allow-list and missing files give 404; hook unknown run 404 and bad body 422. One real CR-03 hook run: https status_url on the public host, statuses processing->ready, result keys exact, partial / 27200 / inpatient / [] and stable on repeated polls. iter4 regression: 16 passed, 1 skipped (waiting_iter3 account is already active, an environment reason). UI as admin: Queue with Morning briefing, Fast lane (29), CR-03 opened, source highlight shown on the page, calculation steps, all 8 nav pages load, What-if POST /api/simulate 200 x2, Team approval-current 95%. Decided CLM001 shows 'Confirmed by core STRMY29YY9NAF20' with no Try again link, as expected for reconciled. Field correction through the UI dialog (diagnosis) returned 200 with the success toast and 'Corrected by officer'. Through the API, 'Cosmetic surgery' changed the claim partial/27200 -> reject/0 (clause 5.2), and restoring 'Dengue fever' brought back partial/27200. Admin /api/audit shows field_corrected with decision_before/decision_after. The officer gets 403 on audit and approval settings. No 4xx/5xx API calls during the UI runs.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "outbox push_due (pipeline.py)", "issue": "attempts is incremented on every claim from the outbox, status checks included. A claim that has had about 10 'still working' checks is therefore near the 12-attempt limit, and one temporary CoreFault can mark it failed at once instead of retrying."},
+      {"endpoint": "POST /api/claims/{cid}/core-retry", "issue": "Does not check that the claim is decided or that its outbox state can be retried. Calling it on a reconciled claim sets the state back to sent. The UI hides the link in that case, so this is low risk."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_iter5_hardening.py", "/app/test_reports/pytest/iter5.xml", "/app/tests/test_hardening.py"],
+  "action_items": ["Optional: count status checks separately from submit/fault attempts in the outbox before applying the dead-letter limit at 12."],
+  "critical_code_review_comments": [
+    "Core label states not reachable in live data (all 8 decided claims are reconciled): pending, sent, processing, needs_check, mismatch, retrying and failed were checked by code review only. SYNC in api.js maps all 8 states the backend writes. DecisionBar shows Try again for failed, mismatch, retrying and needs_check, as specified.",
+    "A field correction set back to its original value still shows 'Corrected by officer', because corrections.<field> stays stored. This is acceptable for the audit trail but worth knowing."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter5_hardening.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "1 hook claim CR-03 (id 932bfeaf1cf84e9a9f1fdff4eae16446) created by the contract test. Its diagnosis was corrected 4 times (TEST_ reasons) and restored to 'Dengue fever'; it is ready again, partial/27200. The audit entries stay (audit chain). The approval share was not changed (95). No data deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_iter5_hardening.py -n 0 -v (about 20s, 1 real Azure hook claim). UI sign-in: python /tmp/mkticket.py admin, then the Clerk ticket script. Claim ids: CR-03 hook 932bfeaf1cf84e9a9f1fdff4eae16446 (ready); decided CLM001 d6dafd233e9641ddaf113003015194cd (reconciled). Field-fix testids: tab-fields, fix-diagnosis, fix-value, fix-reason, fix-submit, field-diagnosis; core-state, core-retry in DecisionBar."
+}

@@ -43,8 +43,8 @@ jobs:
         with: { node-version: "20" }
       - run: corepack enable
       - name: Lockfile copies agree
-        run: if [ -f frontend/yarn.lock ]; then cmp frontend/yarn.lock deploy/frontend-yarn.lock; fi
-      - run: cp deploy/frontend-yarn.lock frontend/yarn.lock && cd frontend && yarn install --frozen-lockfile
+        run: if [ -f frontend/yarn.lock ]; then cmp frontend/yarn.lock deploy/frontend-yarn-v1.txt; fi
+      - run: cp deploy/frontend-yarn-v1.txt frontend/yarn.lock && cd frontend && yarn install --frozen-lockfile
       - run: cd frontend && REACT_APP_BACKEND_URL="" CI=false yarn build
 
   docker:

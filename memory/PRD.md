@@ -30,6 +30,12 @@ Own Azure deployments (South India), email and Google sign-in through managed Cl
 - Fixed: the simulator crashed on claims stored before bill discounts were recorded.
 - 122 unit tests pass; testing agent iteration 4 suite passes 17 of 17. Real handwriting is still unscored: only an AI-generated stand-in page was used.
 
+## Hardening and evidence (27 December 2026)
+- Day-care eligibility is now separate from classification: uncertain cases go to query. Duplicates need corroboration. Core reconciliation is stricter, with new outbox states processing and needs_check. `/api/health/ready` added. `PUBLIC_BASE_URL` and a hook fixture route added. After a diagnosis or procedure fix, the policy clauses are read again. The approval share is recorded on results and in the audit.
+- Evidence: 278 tests; public hook with fresh reading 36/36 (gold 20, change 16); baseline gate 0/76 changed; holdout 44/44 first run; fraud cases 32/32; durability 600/600; testing agent iteration 5 with 0 critical issues.
+- Docs added: EVALUATION, RULE_ASSUMPTIONS, SECURITY, RUNBOOK, ROLLOUT, TEST_MATRIX, WALKTHROUGH. Also a CI workflow, a Makefile and the frozen baseline in evals/baseline/d4d5d2e.
+- Not verified: Docker build (no Docker in the sandbox), whether CI is active (needs a push), the hosting region, real handwritten Hindi.
+
 ## Not verified
 - Docker Compose install has not been run.
 - Real Google sign-in by the named admin, load at 40,000 a month, real Hindi handwriting, hosting region of the demo.

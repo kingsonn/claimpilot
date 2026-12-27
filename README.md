@@ -98,7 +98,7 @@ docker compose exec api python -m copilot.seed    # optional: load the sample cl
 - the frontend installs from the committed lockfile with `--frozen-lockfile`;
 - the production frontend build succeeds.
 
-The lockfile is kept at `deploy/frontend-yarn.lock`, which `Dockerfile.frontend` copies, because the hosting platform does not commit `frontend/yarn.lock`. Azure, Clerk and the SOAP core are outside services: the install starts without them, but reading, sign-in and decision sync need them. Set `PUBLIC_BASE_URL` when the hook sits behind a proxy that rewrites the host.
+The lockfile is kept at `deploy/frontend-yarn-v1.txt`, which `Dockerfile.frontend` copies, because the hosting platform does not commit `frontend/yarn.lock`. Azure, Clerk and the SOAP core are outside services: the install starts without them, but reading, sign-in and decision sync need them. Set `PUBLIC_BASE_URL` when the hook sits behind a proxy that rewrites the host.
 
 **Read the documents again with Azure:** delete `evals/cache/pack` and `evals/cache/change`, then `python evals/extract_pack.py`.
 

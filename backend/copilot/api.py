@@ -353,6 +353,8 @@ async def core_retry(cid: str, member: dict = Depends(current_member)):
     row = await db.outbox.find_one({"claim": cid, "version": claim["version"]})
     if not row:
         raise HTTPException(409, "Nothing was sent for this claim yet")
+    if row["state"] not in ("failed", "mismatch", "needs_check") and not row.get("last_error"):
+        raise HTTPException(409, "The core system has nothing to retry for this claim")
     await db.outbox.update_one({"_id": row["_id"]}, {"$set": {"state": "sent" if row.get("reference") else "pending", "next_at": now(), "attempts": 0, "status_checks": 0}})
     await audit(cid, claim["claim_id"], member["email"], "core_check_requested")
     return {"ok": True}
